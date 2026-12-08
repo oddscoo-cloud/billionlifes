@@ -11,7 +11,7 @@ const storageKey = 'beyond-birth-language';
 export function getLanguage(): Language {
   let saved: string | null = null;
   try { saved = localStorage.getItem(storageKey); } catch { /* Use the default. */ }
-  return languages.some(([code]) => code === saved) ? saved as Language : 'ru';
+  return languages.some(([code]) => code === saved) ? saved as Language : 'en';
 }
 
 export function setLanguage(language: Language): void {
@@ -24,6 +24,20 @@ const common: Record<Language, Record<string, string>> = {
   ru: {},
   en: {
     'home-title': 'A whole life ahead',
+    'home-lede': 'Create a hero, live through months or years, and make decisions as they grow. Every turn is saved.',
+    'open-game': 'Open game',
+    'loading-game': 'Loading game…',
+    'game-load-failed-title': 'Could not load the game',
+    'game-load-failed': 'Check your connection and reload the page.',
+    'reload': 'Reload',
+    'release-info-title': 'About the model and data sources',
+    'release-model': 'This is a fictional statistical simulation, not a forecast for any specific person or medical advice. The game includes themes of death, loss, and mental health.',
+    'release-data': 'Demographic data: United Nations Department of Economic and Social Affairs, Population Division, World Population Prospects 2024. The 2023 estimates are adapted for the game under CC BY 3.0 IGO.',
+    'release-credits': 'Data sources',
+    'release-households': 'Household-size data: United Nations DESA, 2026. Rainfall data: World Bank indicator AG.LND.PRCP.MM for 2022.',
+    'release-saves': 'Saves stay in this browser and are not synced across devices. Clearing site data will delete them.',
+    'release-feedback': 'Feedback is sent through the form when it is configured. If it is unavailable, contact support directly.',
+    'support-email-fallback': 'If the form is unavailable, email us at',
     'feedback-title': 'Suggest or report',
     'feedback-category': 'Type',
     'feedback-suggestion': 'Suggestion',
@@ -34,9 +48,9 @@ const common: Record<Language, Record<string, string>> = {
     'feedback-contact': 'Email for reply',
     'feedback-message': 'Message',
     'feedback-placeholder': 'Describe a suggestion, reproduction steps, or a problem…',
-    'feedback-hint': 'The message will open in your email app and be sent manually.',
+    'feedback-hint': 'The message is sent to the developer. You can leave your email if you want a reply.',
     'feedback-cancel': 'Cancel',
-    'feedback-submit': 'Open email',
+    'feedback-submit': 'Send message',
     'home-lede-saved': 'Every choice leaves a mark. Return to the hero’s life or begin another story from scratch.',
     'saved-none': 'None yet',
     'new-life': 'New life',
@@ -46,7 +60,6 @@ const common: Record<Language, Record<string, string>> = {
     'odds': 'How chances work',
     'home-eyebrow': 'Saved history',
     'home-eyebrow-new': 'New story',
-    'home-lede': 'Create a hero, live through months or years, and make decisions as they grow. Every turn is saved.',
   },
   zh: { 'new-life': '新生活', 'continue': '继续', 'open-summary': '查看人生总结', 'feedback': '反馈', 'odds': '概率说明', 'home-eyebrow': '已保存的故事', 'home-eyebrow-new': '新故事', 'home-title': '前方是一整段人生', 'saved-none': '暂无', 'home-lede-saved': '每个选择都会留下痕迹。回到主角的人生，或重新开始另一段故事。', 'home-lede': '创建角色，逐月或逐年生活，并在成长过程中作出决定。每一步都会保存。' },
   es: { 'new-life': 'Nueva vida', 'continue': 'Continuar', 'open-summary': 'Abrir resumen', 'feedback': 'Comentarios', 'odds': 'Cómo funcionan las probabilidades', 'home-eyebrow': 'Historia guardada', 'home-eyebrow-new': 'Historia nueva', 'home-title': 'Toda una vida por delante', 'saved-none': 'Ninguna', 'home-lede-saved': 'Cada decisión deja huella. Vuelve a la vida del personaje o empieza otra desde cero.', 'home-lede': 'Crea un personaje, vive meses o años y toma decisiones mientras crece. Cada turno se guarda.' },

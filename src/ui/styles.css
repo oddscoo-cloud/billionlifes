@@ -44,6 +44,15 @@ button.feedback-entry {
 }
 main, .notice { width: min(72rem, calc(100% - 2rem)); margin-inline: auto; }
 main { margin-block: clamp(1.25rem, 5vw, 3.5rem); }
+.site-notes {
+  width: min(72rem, calc(100% - 2rem));
+  margin: 0 auto 2rem;
+  color: var(--muted);
+  font-size: .85rem;
+}
+.site-notes summary { color: var(--accent); }
+.site-notes p { margin-top: .75rem; }
+.site-notes a { color: var(--accent); }
 .notice:empty { display: none; }
 .notice { margin-block: .75rem; color: var(--accent); }
 h1, h2, h3, p { margin: 0; }

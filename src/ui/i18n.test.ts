@@ -1,12 +1,20 @@
-import { afterEach, expect, it } from 'vitest';
-import { languages, loadTranslations, tr } from './i18n';
+import { afterEach, expect, it, vi } from 'vitest';
+import { getLanguage, languages, loadTranslations, tr } from './i18n';
 
 const catalogs = import.meta.glob<Record<string, string>>('./locales/*.json', {
   eager: true, import: 'default',
 });
 const slots = (text: string) => [...text.matchAll(/\{(\d+)\}/g)].map((match) => match[1]).sort();
 
-afterEach(() => loadTranslations('ru'));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  return loadTranslations('ru');
+});
+
+it('defaults to English when no language preference is saved', () => {
+  vi.stubGlobal('localStorage', { getItem: () => null });
+  expect(getLanguage()).toBe('en');
+});
 
 it('provides the same messages and template slots in every translated locale', () => {
   const english = catalogs['./locales/en.json']!;

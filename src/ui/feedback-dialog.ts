@@ -2,6 +2,8 @@ import { button, el } from './elements';
 import { feedbackAccessKey, sendFeedback } from './feedback-mail';
 import { translate, tr } from './i18n';
 
+const supportEmail = 'beyondbirth001@gmail.com';
+
 export function feedbackDialog(): HTMLDialogElement {
   const accessKey = feedbackAccessKey(import.meta.env.VITE_WEB3FORMS_ACCESS_KEY);
   const title = el('h2', '', translate('feedback-title', 'Предложить или сообщить'));
@@ -66,8 +68,11 @@ export function feedbackDialog(): HTMLDialogElement {
   submit.disabled = !accessKey;
   if (!accessKey) status.textContent = tr('Отправка пока недоступна.');
 
+  const supportLink = el('a', '', supportEmail);
+  supportLink.href = `mailto:${supportEmail}`;
   const dialog = el('dialog', 'feedback-dialog', title,
-    el('p', 'lede', tr('Помогите улучшить игру: предложение, баг или заметка о том, что не работает.')), form);
+    el('p', 'lede', tr('Помогите улучшить игру: предложение, баг или заметка о том, что не работает.')), form,
+    el('p', 'helper', translate('support-email-fallback', 'If the form is unavailable, email us at'), ' ', supportLink));
   dialog.setAttribute('aria-labelledby', title.id);
   let sending = false;
   dialog.addEventListener('cancel', (event) => { if (sending) event.preventDefault(); });

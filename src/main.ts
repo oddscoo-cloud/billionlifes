@@ -1,215 +1,67 @@
-import { readAutoplayDelay, writeAutoplayDelay } from './ui/autoplay-delay';
-import type { AutoplayDelay } from './ui/autoplay-delay';
-import { addDiaryEntry } from './sim/diary';
-import { diary } from './ui/journal';
-import { createLife } from './sim/birth';
-import type { ActionOption } from './sim/actions';
-import type { LifeSnapshot } from './sim/life';
-import { advanceAuto, startLife } from './sim/life';
-import { InvalidSaveError } from './storage/schema';
-import { openSaves, SaveConflictError } from './storage/saves';
-import { LifeSession } from './storage/session';
-import { button, el, panel } from './ui/elements';
-import { turnFeedback } from './ui/feedback';
-import { play } from './ui/play';
-import { birthScreen, startScreen } from './ui/start';
-import { summary } from './ui/summary';
 import './ui/styles.css';
-import { feedbackDialog } from './ui/feedback-dialog';
-import { getLanguage, languages, setLanguage, translate, tr } from './ui/i18n';
+import { button, el, heading } from './ui/elements';
+import { getLanguage, setLanguage, translate } from './ui/i18n';
 
 const app = document.querySelector<HTMLElement>('#app')!;
-const notice = el('div', 'notice');
-notice.setAttribute('role', 'status');
-app.before(notice);
+setLanguage(getLanguage());
 
-const masthead = document.querySelector<HTMLElement>('.masthead');
-if (masthead) {
-  const controls = el('div', 'masthead-controls');
-  const language = el('select', 'language-select');
-  language.setAttribute('aria-label', tr('Язык игры'));
-  language.append(...languages.map(([code, label]) => new Option(label, code)));
-  language.value = getLanguage();
-  language.addEventListener('change', () => {
-    setLanguage(language.value as (typeof languages)[number][0]);
-    location.reload();
-  });
-  const feedback = feedbackDialog();
-  controls.append(language,
-    button(translate('feedback', 'Предложить или сообщить'), () => feedback.showModal(), 'feedback-entry', 'open-feedback'));
-  masthead.append(controls, feedback);
+function externalLink(label: string, href: string): HTMLAnchorElement {
+  const link = el('a', '', label);
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noreferrer';
+  return link;
 }
 
-async function initialize(): Promise<void> {
+const releaseInfo = el('details', 'site-notes',
+  el('summary', '', translate('release-info-title', 'О модели и источниках данных')),
+  el('p', '', translate('release-model',
+    'Это вымышленная статистическая симуляция, а не прогноз для конкретного человека и не медицинская рекомендация. В игре есть темы смерти, утраты и психического здоровья.')),
+  el('p', '',
+    translate('release-data', 'Демографические данные: ООН, ДЭСВ, Отдел народонаселения, World Population Prospects 2024. Оценки за 2023 год адаптированы для игры по лицензии CC BY 3.0 IGO.'),
+    ' ',
+    externalLink(translate('release-credits', 'Источники данных'), 'https://population.un.org/wpp/'),
+    ' · ',
+    externalLink('CC BY 3.0 IGO', 'https://creativecommons.org/licenses/by/3.0/igo/')),
+  el('p', '', translate('release-households',
+    'Данные о размере домохозяйств: ООН, ДЭСВ, 2026 год. Данные об осадках: показатель Всемирного банка AG.LND.PRCP.MM за 2022 год.'),
+    ' ',
+    externalLink('UN household-size data', 'https://population.un.org/household/'),
+    ' · ',
+    externalLink('World Bank rainfall indicator', 'https://data.worldbank.org/indicator/AG.LND.PRCP.MM')),
+  el('p', '', translate('release-saves',
+    'Сохранения остаются в этом браузере и не синхронизируются с другими устройствами. Очистка данных сайта удалит их.')),
+  el('p', '', translate('release-feedback',
+    'Сообщение обратной связи не отправляется автоматически. Если вы отправите подготовленное письмо, в нём будут адрес страницы и сведения о браузере.')));
+app.after(releaseInfo);
+
+function showLanding(): void {
+  const openGame = button(translate('open-game', 'Открыть игру'), () => void startGame(), 'primary', 'open-game');
+  app.replaceChildren(el('section', 'intro',
+    el('div', 'intro-copy',
+      heading(translate('home-title', 'Целая жизнь впереди')),
+      el('p', 'lede', translate('home-lede', 'Создайте героя, проживайте месяцы или годы и принимайте решения по мере взросления. Игра сохраняет каждый ход.')),
+      openGame),
+    el('div', 'intro-art')));
+}
+
+async function startGame(): Promise<void> {
+  const openGame = document.getElementById('open-game') as HTMLButtonElement | null;
+  if (openGame) {
+    openGame.disabled = true;
+    openGame.textContent = translate('loading-game', 'Загрузка игры…');
+  }
   try {
-    const store = await openSaves();
-    const session = new LifeSession(store);
-    await session.reload();
-    mount(session);
+    const appModule = await import('./app');
+    await appModule.initialize();
   } catch (error) {
-    const damaged = error instanceof InvalidSaveError;
-    const description = damaged ? {
-      corrupt: tr('Сохранение повреждено.'),
-      version: tr('Эта версия игры не может открыть сохранение. Попробуйте версию игры, создавшую его.'),
-      data: tr('Сохранение использует другой набор демографических данных.'),
-    }[error.reason] : tr('Хранилище браузера недоступно. Проверьте настройки браузера и повторите попытку.');
-    const actions = el('div', 'turns', button(tr('Повторить загрузку'), () => location.reload(), 'primary'));
-    if (damaged) actions.append(button(tr('Скачать копию сохранения'), () => {
-      const seen = new WeakSet<object>();
-      const json = JSON.stringify(error.raw, (_key, value: unknown) => {
-        if (typeof value === 'bigint') return String(value);
-        if (value && typeof value === 'object') {
-          if (seen.has(value)) return tr('[Повторная ссылка]');
-          seen.add(value);
-        }
-        return value;
-      }, 2);
-      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-      const link = el('a');
-      link.href = url;
-      link.download = 'beyond-birth-save.json';
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, 'quiet'));
-    app.replaceChildren(panel(tr('Загрузка жизни'), el('p', '', description), actions));
+    console.error('Failed to load the game module.', error);
+    app.replaceChildren(
+      el('section', 'panel',
+        heading(translate('game-load-failed-title', 'Не удалось загрузить игру')),
+        el('p', 'helper', translate('game-load-failed', 'Проверьте подключение и перезагрузите страницу.')),
+        button(translate('reload', 'Перезагрузить'), () => location.reload(), 'primary', 'reload-game')));
   }
 }
 
-function mount(session: LifeSession): void {
-  let screen: 'home' | 'birth' | 'play' | 'diary' = 'home';
-  let selected: ActionOption | null = null;
-  let previewButton = '';
-  let limit = 50;
-  let busy = false;
-  let autoplay = false;
-  let autoplayDelay = readAutoplayDelay();
-  let timer: number | undefined;
-
-  function stopAutoplay(): void {
-    autoplay = false;
-    window.clearTimeout(timer);
-  }
-
-  function scheduleAutoplay(): void {
-    window.clearTimeout(timer);
-    if (!autoplay) return;
-    timer = window.setTimeout(() => {
-      const life = session.current?.life;
-      if (autoplay && screen === 'play' && life?.status.type === 'active') {
-        void commit(advanceAuto(life), 'play', true);
-      }
-    }, autoplayDelay * 1000);
-  }
-
-  function changeAutoplayDelay(delay: AutoplayDelay): void {
-    autoplayDelay = delay;
-    writeAutoplayDelay(delay);
-    scheduleAutoplay();
-  }
-
-  function toggleAutoplay(): void {
-    if (busy || session.current?.life.status.type !== 'active') return;
-    if (autoplay) stopAutoplay();
-    else { autoplay = true; scheduleAutoplay(); }
-    render('autoplay');
-  }
-
-  function setScreen(next: typeof screen, focus = 'screen-title'): void {
-    if (busy) return;
-    stopAutoplay();
-    screen = next;
-    selected = null;
-    limit = 50;
-    notice.replaceChildren();
-    render(focus);
-  }
-
-  function preview(option: ActionOption | null): void {
-    if (busy) return;
-    stopAutoplay();
-    if (option) previewButton = document.activeElement?.id ?? '';
-    selected = option;
-    render(option ? 'action-preview' : previewButton);
-  }
-
-  async function commit(next: LifeSnapshot, destination: 'play' | 'diary' = 'play', automatic = false): Promise<void> {
-    if (busy) return;
-    if (!automatic) stopAutoplay();
-    const previous = session.current?.life;
-    if (next === previous) return;
-    const previousFocus = document.activeElement?.id ?? '';
-    busy = true;
-    app.inert = true;
-    notice.classList.remove('result');
-    notice.replaceChildren(tr('Сохранение…'));
-    try {
-      await session.commit(next);
-      selected = null;
-      screen = destination;
-      if (next.status.type !== 'active') stopAutoplay();
-      const result = el('p', 'turn-result', destination === 'diary' ? tr('Запись добавлена в дневник.') : turnFeedback(previous, next));
-      notice.replaceChildren(result);
-      notice.classList.add('result');
-      const focus = destination === 'diary' ? 'diary-text' : next.status.type === 'decision' ? 'turn-title'
-        : previous?.status.type === 'active' && next.status.type === 'active' ? previousFocus : '';
-      app.inert = false;
-      const socialAction = next.status.type === 'active' && /^(sibling|romance)-/.test(previousFocus);
-      render(socialAction ? 'dashboard-stats' : focus === 'apply-plan' ? 'life-plan'
-        : focus || (autoplay ? undefined : 'screen-title'), autoplay || socialAction);
-      scheduleAutoplay();
-    } catch (error) {
-      stopAutoplay();
-      const autoButton = document.getElementById('autoplay');
-      if (autoButton) autoButton.textContent = tr('Включить автоход');
-      if (error instanceof SaveConflictError) {
-        const reload = button(tr('Загрузить актуальную жизнь'), () => location.reload(), 'quiet');
-        notice.replaceChildren(tr('Другая вкладка обновила сохранение. '), reload);
-        reload.focus();
-      } else {
-        const retry = button(tr('Повторить запись'), () => void commit(next, destination), 'quiet');
-        notice.replaceChildren(tr('Не удалось сохранить ход. Текущая жизнь сохранена в прежнем состоянии. '), retry);
-        retry.focus();
-      }
-    } finally {
-      busy = false;
-      app.inert = false;
-    }
-  }
-
-  function render(focus?: string, quiet = false): void {
-    const life = session.current?.life ?? null;
-    if (screen === 'birth') {
-      app.replaceChildren(birthScreen(life, () => setScreen('home'), (name, sex) => {
-        const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-        return startLife(createLife({ name, sex, seed }));
-      }, (draft) => void commit(draft)));
-    } else if (screen === 'diary' && life) {
-      app.replaceChildren(diary(life, () => setScreen('play', 'open-diary'),
-        (text) => void commit(addDiaryEntry(life, text), 'diary')));
-    } else if (screen === 'play' && life) {
-      const mobilePanel = quiet && app.querySelector<HTMLElement>('.dashboard-grid')?.dataset.mobilePanel;
-      const panels = ['.workspace', '.timeline', '.indicators'];
-      const scroll = quiet ? panels.map((selector) => app.querySelector(selector)?.scrollTop ?? 0) : [];
-      const expanded = quiet ? ['.social-details', '.romance-actions'].filter((selector) =>
-        app.querySelector(`${selector}[open]`) !== null) : [];
-      const home = () => setScreen('home');
-      const more = () => { limit += 50; render('older-events', true); };
-      const openDiary = () => setScreen('diary');
-      app.replaceChildren(life.status.type === 'dead' ? summary(life, limit, { home, more, openDiary })
-        : play(life, selected, limit, {
-          commit: (next) => void commit(next), preview, home, more, diary: openDiary, auto: autoplay, toggleAuto: toggleAutoplay,
-          delay: autoplayDelay, changeDelay: changeAutoplayDelay,
-        }));
-      if (mobilePanel) app.querySelector<HTMLButtonElement>(`#${mobilePanel}-tab`)?.click();
-      for (const selector of expanded) app.querySelector(selector)?.setAttribute('open', '');
-      for (const [index, top] of scroll.entries()) app.querySelector(panels[index]!)?.scrollTo(0, top);
-    } else {
-      app.replaceChildren(startScreen(life, () => setScreen('play'), () => setScreen('birth', 'birth-name')));
-    }
-    if (focus) (document.getElementById(focus) ?? document.getElementById('screen-title'))?.focus({ preventScroll: quiet });
-  }
-
-  render();
-}
-
-void initialize();
+showLanding();
