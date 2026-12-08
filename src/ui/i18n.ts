@@ -31,7 +31,7 @@ const common: Record<string, Record<string, string>> = {
     'feedback-contact': 'Email for reply',
     'feedback-message': 'Message',
     'feedback-placeholder': 'Describe a suggestion, reproduction steps, or a problem…',
-    'feedback-hint': 'The message will open in your email app and be sent manually.',
+    'feedback-hint': 'We will prepare an email to {email} in your email app. It is not sent automatically; open the app and click “Send”.',
     'feedback-cancel': 'Cancel',
     'feedback-submit': 'Open email',
     'home-lede-saved': 'Every choice leaves a mark. Return to the hero’s life or begin another story from scratch.',
@@ -279,7 +279,16 @@ const englishText: Record<string, string> = {
   'Снова почувствовать, что впереди есть время.': 'Feel again that there is still time ahead.',
   'Успеть рассказать близким то, что обычно откладывалось.': 'Tell my loved ones what I have kept putting off.',
   'Как устроена случайность': 'How randomness works',
+  'Игра сочетает реальные демографические данные с детерминированным случайным генератором. Решения меняют вероятности, но не устраняют случайность полностью.':
+    'The game combines real demographic data with a deterministic random-number generator. Choices change probabilities but never remove uncertainty entirely.',
   'Начало жизни': 'Starting life',
+  'Смертность': 'Mortality',
+  'Серьёзное здоровье': 'Serious health',
+  'Решения и навыки': 'Choices and skills',
+  'Обычные и редкие события': 'Common and rare events',
+  'Демографическая база — UN World Population Prospects 2024, snapshot ':
+    'Demographic baseline — UN World Population Prospects 2024, snapshot ',
+  ', базовый год ': ', baseline year ',
   'Ежемесячный риск берётся из таблиц ООН для страны, пола и возраста. В дальнейшие годы решение мало изменить этот базовый риск прямыми действиями.':
     'Monthly risk comes from UN tables for the character’s country, sex, and age. Choices have little direct effect on this baseline risk.',
   'Источники и границы модели': 'Sources and limits of the model',
@@ -654,6 +663,9 @@ const englishText: Record<string, string> = {
   'Уровень ': 'Level ',
   'Вместе с ': 'Together with ',
   'Открыто': 'Open',
+  'Открыто ': 'Unlocked ',
+  ' из ': ' of ',
+  ' открыто': ' unlocked',
   'Переезд в страну «': 'Moved to ',
   'Страна рождения — ': 'Birth country: ',
   'Сменит страну проживания за ': 'Changes country of residence for ',
@@ -696,6 +708,215 @@ const englishText: Record<string, string> = {
   'Основной шанс': 'Base chance',
   'Устойчивость': 'Resilience',
   'Поддержка семьи': 'Family support',
+  'Крепость под столом': 'A fort under the table',
+  'Старшие натянули плед между стульями. Из укрытия по очереди показывали пальцы и смешили всю комнату.':
+    'The older children draped a blanket between two chairs. From inside the fort, they took turns wiggling their fingers and making the whole room laugh.',
+  'Театр на стене': 'Shadow theater',
+  'Старшие направили лампу на стену и стали показывать тени ладонями. Особенно смешно получался ушастый зверь.':
+    'The older children pointed a lamp at the wall and made shadows with their hands. The big-eared animal was especially funny.',
+  'Башня до потолка': 'A tower almost to the ceiling',
+  'Старшие складывали кубики один на другой, пока башня не рухнула. Больше всего всем хотелось повторить именно этот момент.':
+    'The older children stacked blocks until the tower toppled. Everyone most wanted to repeat that part.',
+  'Концерт на кухне': 'A kitchen concert',
+  'Старшие придумали ритм из хлопков и постукиваний ложками. Пришлось сделать паузу, когда кто-то из взрослых рассмеялся.':
+    'The older children made a rhythm by clapping and tapping spoons. They had to pause when one of the adults burst out laughing.',
+  'Прятки с платком': 'Hide-and-seek with a scarf',
+  'Старшие по очереди закрывали лицо платком и неожиданно выглядывали сбоку. Игра продолжалась, пока всем не надоело смеяться.':
+    'The older children took turns hiding their faces behind a scarf and popping out from the side. They played until everyone had laughed enough.',
+  'Поезд из подушек': 'A pillow train',
+  'Старшие выстроили подушки вдоль ковра и придумали остановкам названия. Для каждой остановки нашёлся свой смешной звук.':
+    'The older children lined pillows along the rug and named each stop. They came up with a silly sound for every one.',
+  'Мимо пекарни': 'Past the bakery',
+  'От пекарни пахло хлебом. Семья замедлила шаг и немного постояла у тёплой витрины.':
+    'The bakery smelled of fresh bread. The family slowed down and lingered by the warm shop window.',
+  'К деревьям у дома': 'The trees near home',
+  'На прогулке остановились под деревом. Пока взрослые разговаривали, ветер шевелил листья над головой.':
+    'The family stopped beneath a tree during their walk. The adults talked while the leaves rustled overhead.',
+  'Лужи после дождя': 'Puddles after the rain',
+  'После дождя на тротуаре остались лужи. Семья выбрала длинную дорогу, чтобы успеть погулять до вечера.':
+    'Rain left puddles on the sidewalk. The family took the longer route to enjoy their walk before evening.',
+  'Прогулка у фонаря': 'A walk by lamplight',
+  'Улицы уже начали темнеть. На обратном пути семья задержалась у первого зажжённого фонаря.':
+    'The streets were growing dim. On the way home, the family paused by the first streetlamp to come on.',
+  'Дорога через двор': 'The path through the courtyard',
+  'Во дворе на скамейке сидели знакомые. Короткое приветствие превратилось в разговор о том, как прошёл день.':
+    'Some acquaintances were sitting on a courtyard bench. A quick hello turned into a conversation about the day.',
+  'Шум за окном': 'Noise outside the window',
+  'С улицы долго доносились голоса. В доме зажгли маленькую лампу и дождались, пока снова станет тихо.':
+    'Voices carried in from the street for a long time. A small lamp was turned on, and everyone waited for the noise to fade.',
+  'Сон урывками': 'A restless night',
+  'Едва в доме наступала тишина, кто-нибудь опять просыпался. Утром даже обычный чай пришлось делать в полусне.':
+    'Just as the house grew quiet, someone would wake again. In the morning, even making tea felt like a half-asleep task.',
+  'Вечер не по распорядку': 'An off-schedule evening',
+  'Обычное время сна сбилось. Заснуть удалось поздно, когда все уже успели устать.':
+    'The usual bedtime routine fell apart. Everyone was already tired by the time they finally got to sleep.',
+  'Неспокойный рассвет': 'An unsettled dawn',
+  'Задолго до утра в комнате уже горел свет. День начался раньше, чем хотелось.':
+    'The room was already lit well before morning. The day began earlier than anyone wanted.',
+  'Гости с дороги': 'Visitors passing through',
+  'Родственники заехали ненадолго, но разговоры у двери продолжились за столом. Уходить так быстро уже никому не хотелось.':
+    'Relatives stopped by briefly, but a conversation at the door carried on around the table. No one wanted them to leave so soon.',
+  'Вечер со старыми историями': 'An evening of old stories',
+  'Кто-то из родных вспомнил прежний дом. Остальные перебивали друг друга, чтобы добавить забытые подробности.':
+    'A relative remembered their old home. Everyone else chimed in to add the details they had forgotten.',
+  'Вместе на кухне': 'Together in the kitchen',
+  'Гости пришли помочь с угощением. Пока на кухне звенела посуда, в соседней комнате тихо разговаривали.':
+    'The visitors came to help prepare food. Dishes clinked in the kitchen while people talked quietly in the next room.',
+  'Песня перед сном': 'A song before bed',
+  'Вместо сказки кто-то из близких напел знакомую мелодию. В комнате постепенно стало тише.':
+    'Instead of a story, someone close sang a familiar tune. The room gradually grew quiet.',
+  'История с продолжением': 'A story to be continued',
+  'Вечерняя сказка закончилась на самом интересном месте. Близкие пообещали завтра вспомнить, что было дальше.':
+    'The bedtime story ended at the most exciting part. The family promised to pick it up again tomorrow.',
+  'Тихий свет': 'A soft light',
+  'Перед сном оставили только свет в коридоре. Кто-то из близких ещё немного посидел рядом.':
+    'Only the hallway light was left on at bedtime. Someone close stayed nearby a little longer.',
+  'Лица в отражении': 'Faces in the reflection',
+  'Дома сделали снимок в зеркале. На краю кадра осталась протянутая рука, которой все придерживали друг друга.':
+    'The family took a photo in the mirror. At the edge of the frame, a hand reached out to steady someone.',
+  'Фотография на холодильнике': 'A photo on the fridge',
+  'Распечатали домашний снимок и прикрепили его магнитом. На кухне стало на одну маленькую семейную историю больше.':
+    'A family photo was printed and pinned to the fridge with a magnet. The kitchen gained one more little family story.',
+  'Крошки на столе': 'Crumbs on the table',
+  'За завтраком кто-то уронил кусочек хлеба. Убирать его сразу не стали, разговор оказался важнее.':
+    'Someone dropped a piece of bread at breakfast. No one rushed to clean it up; the conversation mattered more.',
+  'Утро под тихое радио': 'A morning with the radio',
+  'Пока на кухне играло радио, никто не торопился вставать из-за стола. Завтрак впервые за долгое время занял целое утро.':
+    'With the radio playing in the kitchen, no one hurried away from the table. For the first time in a while, breakfast filled the whole morning.',
+  'Погремушка из коробки': 'A rattle from the box',
+  'Знакомые отдали погремушку. Из всех игрушек именно её звук дольше всего удерживал внимание.':
+    'Acquaintances passed along a rattle. Of all the toys, its sound held the baby’s attention the longest.',
+  'Игрушка из соседнего дома': 'A toy from next door',
+  'Соседи одолжили мягкую игрушку. К вечеру она успела побывать на диване, в прихожей и рядом с кроватью.':
+    'The neighbors lent a stuffed toy. By evening, it had been on the sofa, in the hallway, and beside the bed.',
+  'Новое имя для чашки': 'A new name for the cup',
+  'У обычной чашки неожиданно появилось смешное название. Весь вечер домашние называли её только так.':
+    'An ordinary cup unexpectedly got a funny new name. The family called it that all evening.',
+  'Слово за словом': 'One word at a time',
+  'За столом герой повторил знакомый звук совсем по-новому. Кто-то из близких предложил считать это первым названием для кота.':
+    'At the table, the character gave a familiar sound a new twist. Someone close suggested it could be the cat’s first name.',
+  'Очередь на качели': 'A turn on the swings',
+  'Во дворе долго делили качели. Дети сами придумали считать до десяти и меняться местами.':
+    'The children took a while to sort out turns on the swings. They came up with a rule to count to ten before switching.',
+  'Мелки во дворе': 'Sidewalk chalk',
+  'Кто-то вынес коробку мелков. Через несколько минут на асфальте появилась дорога, по которой захотели пройти все.':
+    'Someone brought out a box of chalk. Soon a road appeared on the pavement, and everyone wanted to follow it.',
+  'Пара минут до звонка': 'A few minutes before the bell',
+  'На перемене нашлось тихое место у окна. До следующего урока удалось просто посмотреть во двор.':
+    'There was a quiet spot by the window during break. The character watched the courtyard until the next class.',
+  'Урок закончился пораньше': 'Class ended early',
+  'Класс отпустили на несколько минут раньше. Этого оказалось достаточно, чтобы неторопливо собрать вещи.':
+    'Class let out a few minutes early, leaving enough time to pack up without rushing.',
+  'Плакат для класса': 'A classroom poster',
+  'Группе поручили сделать плакат. Сначала говорили все сразу, потом удалось разделить работу.':
+    'The group was asked to make a poster. At first everyone talked at once, but they eventually divided up the work.',
+  'Доклад на двоих': 'A presentation for two',
+  'С одноклассником пришлось придумать, кто начнёт доклад, а кто ответит на вопросы. Вместе справились.':
+    'A classmate and the character worked out who would start the presentation and who would answer questions. They managed it together.',
+  'Воздух в стакане': 'Air in a glass',
+  'На занятии перевернули стакан над водой. Опыт оказался понятнее, чем объяснение на доске.':
+    'In class, the students turned a glass upside down over water. The experiment made more sense than the explanation on the board.',
+  'Чертёж с ошибкой': 'A flawed diagram',
+  'Во время опыта пришлось переделать рисунок. После исправления стало ясно, где скрывалась ошибка.':
+    'The students had to redraw a diagram during the experiment. The correction revealed where the mistake had been.',
+  'Сообщение среди дня': 'A message in the middle of the day',
+  'Друг прислал короткое сообщение про давнюю шутку. Оно оказалось кстати посреди длинного дня.':
+    'A friend sent a quick message about an old joke. It was a welcome moment in a long day.',
+  'Встретиться на полчаса': 'A half-hour meetup',
+  'Друг предложил увидеться хотя бы ненадолго. Полчаса разговора хватило, чтобы почувствовать себя лучше.':
+    'A friend suggested meeting, even briefly. Half an hour of conversation was enough to lift the character’s spirits.',
+  'Дорога домой вдвоём': 'Walking home together',
+  'Друг предложил вместе пройти часть дороги. Оказалось, они давно не разговаривали так спокойно.':
+    'A friend offered to walk part of the way home together. They realized it had been a long time since they had talked so easily.',
+  'Порядок к концу смены': 'Things in order by the end of the shift',
+  'Смена прошла спокойно. Удалось закончить одно дело, которое несколько недель перекладывали на потом.':
+    'The shift was quiet, and the character finished a task that had been put off for weeks.',
+  'Перерыв вовремя': 'A break at last',
+  'На работе наконец получилось спокойно уйти на перерыв. После него привычные дела пошли легче.':
+    'At last, the character managed to take a proper break at work. The usual tasks felt easier afterward.',
+  'Разбор сложной задачи': 'Working through a difficult problem',
+  'На встрече по подготовке обсудили задачу, которая долго не давалась. Помогло услышать чужой способ решения.':
+    'The study group worked through a problem that had been difficult for a long time. Hearing someone else’s approach helped.',
+  'Вопрос на полях': 'A question in the margin',
+  'Герой принёс заметку с вопросом, оставшимся после домашнего занятия. Группа потратила на него целый вечер.':
+    'The character brought a note with a question left over from studying at home. The group spent the whole evening discussing it.',
+  'У прилавка': 'By the market stall',
+  'На рынке рядом заговорили о том, что изменилось в районе. Пока дошла очередь, герой успел услышать несколько историй.':
+    'People nearby started talking about changes in the neighborhood. By the time the character reached the stall, they had heard several stories.',
+  'В обход рынка': 'A loop around the market',
+  'Улица у рынка была полна людей. Герой медленно прошёл между рядами, прислушиваясь к обрывкам разговоров.':
+    'The street by the market was crowded. The character wandered between the stalls, catching bits of conversation.',
+  'Скамейка на обратной дороге': 'A bench on the way home',
+  'По дороге домой герой ненадолго сел на скамейку. Дальше идти оказалось легче.':
+    'On the way home, the character sat on a bench for a while. The rest of the walk felt easier.',
+  'Знакомая улица с другой стороны': 'A familiar street from a new angle',
+  'Вечером герой свернул с обычного маршрута. В знакомом районе нашёлся тихий двор, о котором раньше не приходилось знать.':
+    'That evening, the character took a different route and found a quiet courtyard in a familiar neighborhood.',
+  'Обед без телефона': 'Lunch without a phone',
+  'На обед удалось отложить телефон. После нескольких спокойных минут дела перестали казаться сплошной спешкой.':
+    'The character put their phone away at lunch. After a few quiet minutes, the day felt less rushed.',
+  'День по своему распорядку': 'A day at their own pace',
+  'Никто не менял планы в последний момент. Получилось спокойно закончить то, что давно хотелось сделать.':
+    'No one changed plans at the last minute, so the character could finally finish something they had wanted to do for a while.',
+  'Вечер без спешки': 'An unhurried evening',
+  'Дома нашлось время приготовить что-то простое и проветрить комнату. Вечер прошёл в своём ритме.':
+    'There was time to make a simple meal and air out the room. The evening unfolded at its own pace.',
+  'Ливень меняет планы': 'A downpour changes the plans',
+  'Лужи быстро закрыли привычную дорожку. Встречу пришлось перенести на другой день.':
+    'Puddles quickly covered the usual path. The meetup had to be postponed.',
+  'Дождь на весь вечер': 'Rain all evening',
+  'Дождь застал героя у выхода и не стих к назначенному часу. Встречу отложили, и вечер прошёл дома.':
+    'Rain caught the character at the door and had not let up by the planned time. The meetup was postponed, and the evening was spent at home.',
+  'Мокрая дорога': 'A rain-soaked road',
+  'После сильного дождя идти было неудобно. Герой вернулся домой и решил перенести свои планы.':
+    'The heavy rain made walking difficult. The character went home and rescheduled their plans.',
+  'Вместо прогулки — занятия': 'Study instead of a walk',
+  'Из-за дождя выходить не хотелось. Герой достал заметки и разобрал пару отложенных вопросов.':
+    'The rain made going out unappealing. The character got out their notes and worked through a couple of questions they had put aside.',
+  'Книги под шум дождя': 'Books with the rain as a soundtrack',
+  'Ливень сорвал планы на улице. Освободившееся время пригодилось для учёбы дома.':
+    'The downpour disrupted the outdoor plans. The extra time came in handy for studying at home.',
+  'Задержка на остановке': 'A delay at the stop',
+  'После дождя транспорт пришёл с опозданием. До работы добрались, но к началу смены усталость уже чувствовалась.':
+    'Transit ran late after the rain. The character made it to work, already feeling tired by the start of the shift.',
+  'Объезд по мокрым улицам': 'A detour through wet streets',
+  'Ливень нарушил движение. Пришлось добираться на работу в объезд и дольше ждать на остановке.':
+    'The downpour disrupted traffic. The character had to take a detour to work and wait longer at the stop.',
+  'Сумерки без света': 'Dusk without power',
+  'Лампы погасли как раз перед вечерними делами. Пришлось закончить только самое срочное и остальное перенести.':
+    'The lights went out just before the evening chores. Only the urgent tasks got done; the rest had to wait.',
+  'Пауза в домашнем распорядке': 'A pause in the evening routine',
+  'В доме внезапно стало тихо, даже холодильник перестал гудеть. До возвращения света планы пришлось отложить.':
+    'The house suddenly went quiet; even the refrigerator stopped humming. Plans were put on hold until the power came back.',
+  'Достижения жизни': 'Life achievements',
+  'Первый шаг во взрослую жизнь': 'Into adulthood',
+  'Прожито не менее 18 лет.': 'Lived at least 18 years.',
+  'Путь знаний': 'A path of learning',
+  'Получено высшее образование.': 'Earned a higher-education degree.',
+  'Профессиональный рост': 'Career growth',
+  'Выбрана карьера и достигнут уровень специалиста.': 'Chose a career and reached specialist level.',
+  'Новая родина': 'A new home',
+  'Совершён переезд в другую страну.': 'Moved to another country.',
+  'Надёжный круг': 'A trusted circle',
+  'У одного из близких доверие достигло 80.': 'Built trust of 80 or more with someone close.',
+  'Через трудности': 'Through hardship',
+  'Принято не менее двух решений в трудных ситуациях.': 'Made at least two difficult choices.',
+  'Передать опыт': 'Passing on experience',
+  'Начат жизненный проект или наставничество.': 'Started a life project or became a mentor.',
+  'Долгая дорога': 'The long road',
+  'Прожито 65 лет.': 'Lived to age 65.',
+  'Сила была в обращении за поддержкой': 'Strength came from reaching out for support',
+  'Самые заметные изменения жизни пришли после трудных решений. Повторная жизнь могла бы раньше снизить нагрузку и подключить близких.':
+    'The biggest changes followed difficult choices. In another life, the character might ease the pressure sooner and lean on people close to them.',
+  'Новые жизни начинаются с перемены': 'A new life begins with change',
+  'Переезды дали герою новые контакты и шансы. В следующей жизни стоит раньше планировать ресурсы и сохранять связь с прошлым.':
+    'Moving brought new connections and opportunities. In another life, planning resources earlier and keeping in touch with the past could help.',
+  'Навык превращался в траекторию': 'A skill became a path',
+  'Постоянный рост квалификации создал возможности для работы и проектов. Главный урок — не откладывать учебные шаги до позднего возраста.':
+    'Steady skill-building opened doors to work and projects. The key lesson: do not put off learning until later in life.',
+  'Жизнь складывалась из повседневных решений': 'A life shaped by everyday choices',
+  'Центральным опытом героя стали отношения и малые шаги. В следующей жизни стоит выбрать цель раньше и чаще использовать поддержку.':
+    'Relationships and small steps shaped the character’s life. In another life, setting a goal sooner and leaning on support more often could help.',
 };
 
 const englishEntries = Object.entries(englishText).sort(([a], [b]) => b.length - a.length);

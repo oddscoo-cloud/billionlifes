@@ -1,7 +1,7 @@
 import { button, el } from './elements';
 import { localizeText, translate } from './i18n';
 
-export const feedbackEmail = 'support@beyondbirth';
+export const feedbackEmail = 'beyondbirth001@gmail.com';
 
 export function feedbackDialog(): HTMLDialogElement {
   const title = el('h2', '', translate('feedback-title', 'Предложить или сообщить'));
@@ -42,6 +42,9 @@ export function feedbackDialog(): HTMLDialogElement {
   status.setAttribute('aria-live', 'polite');
   let preparedSubject = '';
   let preparedBody = '';
+  const feedbackHint = translate('feedback-hint',
+    `Мы сформируем письмо в вашем почтовом приложении для ${feedbackEmail}. Письмо не отправляется автоматически: откройте приложение и нажмите «Отправить».`)
+    .replace('{email}', feedbackEmail);
 
   const form = el('form', 'feedback-form',
     el('label', 'field', translate('feedback-category', 'Тип обращения'), category),
@@ -49,8 +52,7 @@ export function feedbackDialog(): HTMLDialogElement {
       el('label', 'field', translate('feedback-name', 'Имя'), name),
       el('label', 'field', translate('feedback-contact', 'Почта для ответа'), contact)),
     el('label', 'field', translate('feedback-message', 'Сообщение'), message),
-    el('p', 'helper', translate('feedback-hint',
-      `Мы сформируем письмо в вашем почтовом приложении для ${feedbackEmail}. Письмо не отправляется автоматически: откройте приложение и нажмите «Отправить».`)));
+    el('p', 'helper', feedbackHint));
 
   form.noValidate = true;
   form.addEventListener('submit', (event) => {

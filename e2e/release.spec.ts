@@ -34,6 +34,72 @@ test('English-first start, birth flow, save, and reload', async ({ page }) => {
   await expect(page.locator('body')).toContainText('Release test');
 });
 
+test('all dialogs display English copy', async ({ page }) => {
+  await page.goto('/billionlifes/');
+  await page.getByRole('button', { name: 'Open game' }).click();
+  await expect(page.getByRole('button', { name: 'New life' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'How chances work' }).click();
+  let dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByRole('button', { name: 'Feedback' }).click();
+  dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('beyondbirth001@gmail.com');
+  expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.getByRole('button', { name: 'New life' }).click();
+  await page.getByLabel('Character name').fill('Dialog test');
+  await page.getByRole('button', { name: 'Preview starting conditions' }).click();
+  dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);
+  await dialog.getByRole('button', { name: 'Start life' }).click();
+
+  await page.getByRole('button', { name: 'Choose goals' }).click();
+  dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByRole('button', { name: 'Achievements' }).click();
+  dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  await page.goto('http://127.0.0.1:4174/billionlifes/');
+  await page.evaluate(async () => {
+    const [{ createLife }, { startLife }, { summary }] = await Promise.all([
+      import('/billionlifes/src/sim/birth.ts'),
+      import('/billionlifes/src/sim/life.ts'),
+      import('/billionlifes/src/ui/summary.ts'),
+    ]);
+    const life = startLife(createLife({ name: 'Dialog test', sex: 'female', seed: 1 }));
+    const finalLife = {
+      ...life,
+      ageInMonths: 65 * 12,
+      status: { type: 'dead' as const },
+      chronicle: [...life.chronicle, {
+        type: 'death' as const,
+        ageInMonths: 65 * 12,
+        cause: 'age-related-decline' as const,
+      }],
+    };
+    document.querySelector<HTMLElement>('#app')?.replaceChildren(
+      summary(finalLife, 50, { home: () => {}, more: () => {}, openDiary: () => {} }),
+    );
+  });
+  await page.getByRole('button', { name: 'Life lesson' }).click();
+  dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);
+});
+
 test('the first screen stays within the 75 KiB gzip budget', async ({ page }) => {
   const assetBodies: Promise<Buffer>[] = [];
   const firstScreenBodies: Promise<Buffer>[] = [];
