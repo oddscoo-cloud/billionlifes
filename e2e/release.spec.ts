@@ -16,14 +16,14 @@ test('English-first start, birth flow, save, and reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Open game' }).click();
   await expect(page.getByRole('button', { name: 'New life' })).toBeVisible();
   await page.getByRole('button', { name: 'New life' }).click();
-  await page.getByLabel('Character name').fill('Release test');
-  await page.getByRole('button', { name: 'Preview starting conditions' }).click();
+  await page.getByLabel('Hero name').fill('Release test');
+  await page.getByRole('button', { name: 'Show starting conditions' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   const birthCopy = await page.getByRole('dialog').innerText();
   expect(birthCopy).not.toMatch(/[А-Яа-яЁё]/);
   await page.getByRole('button', { name: 'Start life' }).click();
 
-  await expect(page.getByRole('button', { name: 'Live one month' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Advance one month' })).toBeVisible();
   await expect(page.locator('body')).toContainText('Release test');
   const playCopy = await page.locator('body').innerText();
   expect(playCopy.replaceAll('Русский', '')).not.toMatch(/[А-Яа-яЁё]/);
@@ -53,14 +53,14 @@ test('all dialogs display English copy', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
   await page.getByRole('button', { name: 'New life' }).click();
-  await page.getByLabel('Character name').fill('Dialog test');
-  await page.getByRole('button', { name: 'Preview starting conditions' }).click();
+  await page.getByLabel('Hero name').fill('Dialog test');
+  await page.getByRole('button', { name: 'Show starting conditions' }).click();
   dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);
   await dialog.getByRole('button', { name: 'Start life' }).click();
 
-  await page.getByRole('button', { name: 'Choose goals' }).click();
+  await page.getByRole('button', { name: 'Select goals' }).click();
   dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);

@@ -1,32 +1,39 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getLanguage, localizeText } from './i18n';
+import { afterEach, expect, it, vi } from 'vitest';
+import { getLanguage, languages, loadTranslations, tr } from './i18n';
 
-describe('interface language', () => {
-  let saved: string | null;
+const catalogs = import.meta.glob<Record<string, string>>('./locales/*.json', {
+  eager: true, import: 'default',
+});
+const slots = (text: string) => [...text.matchAll(/\{(\d+)\}/g)].map((match) => match[1]).sort();
 
-  beforeEach(() => {
-    saved = null;
-    vi.stubGlobal('localStorage', {
-      getItem: () => saved,
-      setItem: (_key: string, value: string) => { saved = value; },
-    });
-  });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  return loadTranslations('ru');
+});
 
-  afterEach(() => vi.unstubAllGlobals());
+it('defaults to English when no language preference is saved', () => {
+  vi.stubGlobal('localStorage', { getItem: () => null });
+  expect(getLanguage()).toBe('en');
+});
 
-  it('defaults to English and translates common interface copy', () => {
-    expect(getLanguage()).toBe('en');
-    expect(localizeText('Новая жизнь')).toBe('New life');
-  });
+it('provides the same messages and template slots in every translated locale', () => {
+  const english = catalogs['./locales/en.json']!;
+  const messages = Object.keys(english).sort();
+  for (const [code] of languages) {
+    if (code === 'ru') continue;
+    const catalog = catalogs[`./locales/${code}.json`]!;
+    expect(Object.keys(catalog).sort()).toEqual(messages);
+    const broken = messages.filter((key) =>
+      !catalog[key]?.trim() || slots(catalog[key]!).join() !== slots(key).join());
+    expect(broken, code).toEqual([]);
+  }
+});
 
-  it('keeps an explicitly saved Russian preference', () => {
-    saved = 'ru';
-    expect(getLanguage()).toBe('ru');
-    expect(localizeText('Новая жизнь')).toBe('Новая жизнь');
-  });
-
-  it('falls back to English for languages that are not fully supported', () => {
-    saved = 'fr';
-    expect(getLanguage()).toBe('en');
-  });
+it('translates templates while preserving user-entered text verbatim', async () => {
+  await loadTranslations('en');
+  const name = 'Мария {1}';
+  expect(tr('Задержка автохода')).toBe('Autoplay delay');
+  expect(tr`Заменить сохранённую жизнь героя «${name}»`).toContain(name);
+  await loadTranslations('ru');
+  expect(tr('Задержка автохода')).toBe('Задержка автохода');
 });
