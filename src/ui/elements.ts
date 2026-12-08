@@ -1,9 +1,11 @@
+import { localizeText } from './i18n';
+
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K, className = '', ...children: (Node | string)[]
 ): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   if (className) element.className = className;
-  element.append(...children);
+  element.append(...children.map((child) => typeof child === 'string' ? localizeText(child) : child));
   return element;
 }
 

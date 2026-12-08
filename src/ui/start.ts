@@ -3,8 +3,8 @@ import type { Sex } from '../data/demographics';
 import type { LifeSnapshot } from '../sim/life';
 import { parentLabels } from '../sim/family';
 import { button, el, facts, heading } from './elements';
-import { ageLabel, wealthLabel } from './labels';
-import { translate } from './i18n';
+import { ageLabel, countryLabel, wealthLabel } from './labels';
+import { getLanguage, localizeText, translate } from './i18n';
 
 function intro(...content: Node[]): HTMLElement {
   return el('section', 'intro', el('div', 'intro-copy', ...content), el('div', 'intro-art'));
@@ -114,7 +114,7 @@ export function birthScreen(
   name.addEventListener('input', () => name.setCustomValidity(''));
   const sex = el('select');
   sex.name = 'sex';
-  sex.append(new Option('Женский', sexes[0]), new Option('Мужской', sexes[1]));
+  sex.append(new Option(localizeText('Женский'), sexes[0]), new Option(localizeText('Мужской'), sexes[1]));
   const submit = el('button', 'primary', 'Показать стартовые условия');
   submit.type = 'submit';
   const form = el('form', 'birth-form',
@@ -146,11 +146,11 @@ export function birthScreen(
     const family = birth.family;
     const adults = family.caregivers === 'two-parents' ? 2 : 1;
     const adultsDescription = parents.length ? parents.map((parent) =>
-      `${parentLabels[parent.role]} · ${ageLabel(parent.ageAtBirth)}`).join(', ') : 'Другие опекуны';
+      `${localizeText(parentLabels[parent.role])} · ${ageLabel(parent.ageAtBirth)}`).join(', ') : localizeText('Другие опекуны');
     info.replaceChildren(facts([
       ['Герой', birth.name],
-      ['Страна рождения', demographics.countries[birth.countryOfBirth].name],
-      ['Шанс выпадения страны', `${(birthShare(birth.countryOfBirth) * 100).toLocaleString('ru-RU', {
+      ['Страна рождения', countryLabel(birth.countryOfBirth)],
+      ['Шанс выпадения страны', `${(birthShare(birth.countryOfBirth) * 100).toLocaleString(getLanguage() === 'en' ? 'en-US' : 'ru-RU', {
         minimumFractionDigits: 2, maximumFractionDigits: 2,
       })}% по доле рождений`],
       ['Людей в семье', adults + family.olderSiblings + 1],
@@ -168,7 +168,7 @@ export function birthScreen(
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!name.value.trim()) {
-      name.setCustomValidity('Введите имя героя.');
+      name.setCustomValidity(localizeText('Введите имя героя.'));
       name.reportValidity();
       return;
     }

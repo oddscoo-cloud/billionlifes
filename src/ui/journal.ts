@@ -1,12 +1,11 @@
 import { canVisitSibling, siblings, visitSibling } from '../sim/siblings';
 import { parentLabels } from '../sim/family';
-import { demographics } from '../data/demographics';
 import { worldEvents } from '../data/world-events';
 import { diaryEntryLimit, diaryTextLimit } from '../sim/diary';
 import type { LifeSnapshot } from '../sim/life';
 import type { Memory } from '../sim/relationships';
 import { button, el, facts, heading, panel } from './elements';
-import { ageLabel, eventLabel, friendRoleLabels, peopleLabels } from './labels';
+import { ageLabel, countryLabel, eventLabel, friendRoleLabels, peopleLabels } from './labels';
 import { metric } from './play';
 import { portrait } from './portrait';
 
@@ -99,7 +98,7 @@ export function socialCircle(life: LifeSnapshot, commit?: (next: LifeSnapshot) =
       el('span', '', memory.kind === 'world' ? worldEvents[memory.event][0] : pastChoices[memory.kind]))));
     const description = el('div', '', el('p', '', relationshipDescriptions[person.id]),
       ...(person.id === 'friend' && person.role ? [el('p', 'helper', `Роль в жизни героя: ${friendRoleLabels[person.role]}.`)] : []));
-    if (person.country) description.append(el('p', 'helper', `Место знакомства — ${demographics.countries[person.country].name}.`));
+    if (person.country) description.append(el('p', 'helper', `Место знакомства — ${countryLabel(person.country)}.`));
     const content = [el('div', 'social-person', portrait(person.id, person.country ?? life.birth.countryOfBirth, life.seed + person.id.length), description), metric('Доверие', person.trust)];
     const card = panel(person.id === 'caregiver' && life.parents.length ? 'Поддержка семьи' : peopleLabels[person.id], ...content, person.memories.length
       ? el('div', '', el('h3', '', 'Последние общие воспоминания'), memories)

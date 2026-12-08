@@ -1,10 +1,19 @@
 import { deathCauses } from '../sim/death-causes';
 import { turningPoints } from '../sim/turning-points';
 import { demographics } from '../data/demographics';
+import type { CountryCode } from '../data/demographics';
 import { worldScene } from '../data/world-event-variants';
 import { activities } from '../sim/actions';
 import type { ChildhoodChoice, LifeEvent, LifeStatus } from '../sim/life';
 import type { CareerPath, LifeProject, Plan } from '../sim/growth';
+import { getLanguage, localizeText } from './i18n';
+
+const englishRegionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
+export function countryLabel(code: CountryCode): string {
+  if (getLanguage() === 'ru') return demographics.countries[code].name;
+  return englishRegionNames.of(code) ?? localizeText(demographics.countries[code].name);
+}
 
 export const planLabels: Record<Plan, string> = {
   study: 'Учёба', 'practice-art': 'Творчество', community: 'Общение', 'personal-care': 'Стиль и уход',
@@ -84,6 +93,12 @@ export const physicalHealthLabels = {
 } as const;
 
 export function ageLabel(months: number): string {
+  if (getLanguage() === 'en') {
+    const years = Math.floor(months / 12);
+    const remainingMonths = months % 12;
+    if (!years) return `${months} ${months === 1 ? 'month' : 'months'}`;
+    return `${years} ${years === 1 ? 'year' : 'years'}${remainingMonths ? ` ${remainingMonths} ${remainingMonths === 1 ? 'month' : 'months'}` : ''}`;
+  }
   return months < 12 ? `${months} мес.` : `${Math.floor(months / 12)} г. ${months % 12} мес.`;
 }
 
@@ -105,7 +120,7 @@ export function eventLabel(event: LifeEvent): string {
     }
     case 'parent-death': return event.role === 'mother' ? 'Мама умерла' : 'Папа умер';
     case 'family-response': return event.choice === 'support' ? 'Герой обратился за поддержкой' : 'Герой вспомнил хорошие моменты';
-    case 'world': return worldScene(event.id, event.variant)[0];
+    case 'world': return localizeText(worldScene(event.id, event.variant)[0]);
     case 'birth': return 'Началась жизнь';
     case 'childhood-year': return 'День рождения';
     case 'death': return event.cause ? `Жизнь завершилась · ${deathCauses[event.cause][0].toLowerCase()}` : 'Жизнь завершилась';
@@ -113,7 +128,7 @@ export function eventLabel(event: LifeEvent): string {
     case 'crisis': return event.message;
     case 'plan': return event.plan ? `План — ${planLabels[event.plan]}` : 'План отменён';
     case 'action': {
-      if (event.action.id === 'move') return `Переезд в страну «${demographics.countries[event.action.destination].name}»`;
+      if (event.action.id === 'move') return `Переезд в страну «${countryLabel(event.action.destination)}»`;
       const outcome = event.succeeded ? 'получилось' : 'попытка не удалась';
       return `${activities[event.action.id]} — ${outcome}`;
     }

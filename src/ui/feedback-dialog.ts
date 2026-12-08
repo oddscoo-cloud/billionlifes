@@ -1,5 +1,5 @@
 import { button, el } from './elements';
-import { translate } from './i18n';
+import { localizeText, translate } from './i18n';
 
 export const feedbackEmail = 'support@beyondbirth';
 
@@ -10,10 +10,10 @@ export function feedbackDialog(): HTMLDialogElement {
   const category = el('select');
   category.id = 'feedback-category';
   category.append(
-    new Option(translate('feedback-suggestion', 'Предложение'), 'Предложение'),
-    new Option(translate('feedback-bug', 'Ошибка или баг'), 'Ошибка'),
-    new Option(translate('feedback-question', 'Вопрос'), 'Вопрос'),
-    new Option(translate('feedback-other', 'Другое'), 'Другое'),
+    new Option(translate('feedback-suggestion', 'Предложение'), 'suggestion'),
+    new Option(translate('feedback-bug', 'Ошибка или баг'), 'bug'),
+    new Option(translate('feedback-question', 'Вопрос'), 'question'),
+    new Option(translate('feedback-other', 'Другое'), 'other'),
   );
 
   const name = el('input');
@@ -49,7 +49,8 @@ export function feedbackDialog(): HTMLDialogElement {
       el('label', 'field', translate('feedback-name', 'Имя'), name),
       el('label', 'field', translate('feedback-contact', 'Почта для ответа'), contact)),
     el('label', 'field', translate('feedback-message', 'Сообщение'), message),
-    el('p', 'helper', `${translate('feedback-hint', 'Мы сформируем письмо в вашем почтовом приложении')} для ${feedbackEmail}. Письмо не отправляется автоматически: откройте приложение и нажмите «Отправить».`));
+    el('p', 'helper', translate('feedback-hint',
+      `Мы сформируем письмо в вашем почтовом приложении для ${feedbackEmail}. Письмо не отправляется автоматически: откройте приложение и нажмите «Отправить».`)));
 
   form.noValidate = true;
   form.addEventListener('submit', (event) => {
@@ -73,9 +74,10 @@ export function feedbackDialog(): HTMLDialogElement {
       message.reportValidity();
       return;
     }
-    preparedSubject = `[Beyond Birth] ${category.value}${name.value.trim() ? ` · ${name.value.trim()}` : ''}`;
+    const categoryLabel = category.selectedOptions[0]?.text ?? category.value;
+    preparedSubject = `[Beyond Birth] ${categoryLabel}${name.value.trim() ? ` · ${name.value.trim()}` : ''}`;
     preparedBody = [
-      `Тип: ${category.value}`,
+      `${localizeText('Тип')}: ${categoryLabel}`,
       name.value.trim() ? `Имя: ${name.value.trim()}` : '',
       contact.value.trim() ? `Почта для ответа: ${contact.value.trim()}` : '',
       '',
@@ -85,10 +87,10 @@ export function feedbackDialog(): HTMLDialogElement {
       `Платформа: ${navigator.platform}`,
     ].filter(Boolean).join('\n');
     try {
-      await navigator.clipboard.writeText(`Кому: ${feedbackEmail}\nТема: ${preparedSubject}\n\n${preparedBody}`);
-      status.textContent = 'Адрес, тема и текст скопированы. Вставьте их в любое почтовое приложение.';
+      await navigator.clipboard.writeText(`${localizeText('Кому')}: ${feedbackEmail}\n${localizeText('Тема')}: ${preparedSubject}\n\n${preparedBody}`);
+      status.textContent = localizeText('Адрес, тема и текст скопированы. Вставьте их в любое почтовое приложение.');
     } catch {
-      status.textContent = `Скопируйте вручную. Адрес: ${feedbackEmail}`;
+      status.textContent = `${localizeText('Скопируйте вручную. Адрес')}: ${feedbackEmail}`;
     }
   }
 
@@ -107,9 +109,10 @@ export function feedbackDialog(): HTMLDialogElement {
     contact.setCustomValidity('');
     const author = name.value.trim();
     const email = contact.value.trim();
-    const subject = `[Beyond Birth] ${category.value}${author ? ` · ${author}` : ''}`;
+    const categoryLabel = category.selectedOptions[0]?.text ?? category.value;
+    const subject = `[Beyond Birth] ${categoryLabel}${author ? ` · ${author}` : ''}`;
     const body = [
-      `Тип: ${category.value}`,
+      `${localizeText('Тип')}: ${categoryLabel}`,
       author ? `Имя: ${author}` : '',
       email ? `Почта для ответа: ${email}` : '',
       '',
@@ -119,7 +122,7 @@ export function feedbackDialog(): HTMLDialogElement {
       `Платформа: ${navigator.platform}`,
       `Браузер: ${navigator.userAgent}`,
     ].filter(Boolean).join('\n');
-    status.textContent = 'Почтовое приложение открыто для черновика. Нажмите «Отправить» в приложении; если окна не появилось, используйте «Скопировать текст».';
+    status.textContent = localizeText('Почтовое приложение открыто для черновика. Нажмите «Отправить» в приложении; если окна не появилось, используйте «Скопировать текст».');
     location.href = `mailto:${feedbackEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 

@@ -1,10 +1,9 @@
 import { deathCauses, finalCause } from '../sim/death-causes';
 import { socialCircle } from './journal';
-import { demographics } from '../data/demographics';
 import type { CountryCode } from '../data/demographics';
 import type { LifeEvent, LifeSnapshot } from '../sim/life';
 import { button, el, facts, heading, panel } from './elements';
-import { ageLabel, careerLabels, educationLabels, employmentLabels, eventLabel, projectLabels, skillLabels } from './labels';
+import { ageLabel, careerLabels, countryLabel, educationLabels, employmentLabels, eventLabel, projectLabels, skillLabels } from './labels';
 import { characterPanel, chronicle, indicatorPanel, metric } from './play';
 import { alternateLives } from '../sim/alternate-lives';
 import { achievements } from '../sim/achievements';
@@ -17,7 +16,7 @@ function countriesLivedIn(life: LifeSnapshot): readonly string[] {
     }
   }
   countries.add(life.countryOfResidence);
-  return [...countries].map((code) => demographics.countries[code].name);
+  return [...countries].map(countryLabel);
 }
 
 function keyEvent(event: LifeEvent): boolean {

@@ -26,19 +26,20 @@ import {
 import type { LifeSnapshot } from '../sim/life';
 import { button, el, facts, heading, panel } from './elements';
 import {
-  ageLabel, careerLabels, childhoodLabels, decisionLabels, educationLabels, employmentLabels, eventLabel, projectLabels,
+  ageLabel, careerLabels, childhoodLabels, countryLabel, decisionLabels, educationLabels, employmentLabels, eventLabel, projectLabels,
   mentalHealthLabels, mentalSeverityLabels, peopleLabels, phaseLabels, physicalHealthLabels, planLabels, skillLabels, wealthLabel,
 } from './labels';
 import { actionEffects, childhoodEffects, crisisEffects, decisionContext, planEffects, riskEffects } from './choice-copy';
 import { innerVoice } from '../sim/inner-voice';
 import { goalDescriptions, goalIds, goalLabels, goalProgress, setGoal } from '../sim/goals';
 import { achievements } from '../sim/achievements';
+import { getLanguage, localizeText } from './i18n';
 
 export function metric(label: string, value: number): HTMLElement {
   const meter = el('meter');
   meter.max = 100;
   meter.value = value;
-  meter.setAttribute('aria-label', label);
+  meter.setAttribute('aria-label', localizeText(label));
   return el('div', 'metric', el('div', '', el('span', '', label), el('span', '', String(value))), meter);
 }
 
@@ -47,7 +48,7 @@ const effectLabels: Record<EventEffect, string> = {
   creativity: 'Творчество', communication: 'Общение', resilience: 'Стойкость',
   practical: 'Практичность', empathy: 'Эмпатия', trust: 'Доверие',
 };
-const signed = new Intl.NumberFormat('ru', { signDisplay: 'always' });
+const signed = new Intl.NumberFormat(getLanguage() === 'en' ? 'en-US' : 'ru-RU', { signDisplay: 'always' });
 
 function worldDetails(event: WorldEvent, life: LifeSnapshot): HTMLElement {
   const [, story] = worldScene(event.id, event.variant);
@@ -56,7 +57,8 @@ function worldDetails(event: WorldEvent, life: LifeSnapshot): HTMLElement {
     const value = event.effects[effect];
     if (!value) return [];
     const relation = event.person ? peopleLabels[event.person] : sibling?.role;
-    const label = effect === 'trust' && relation ? `Доверие · ${relation}` : effectLabels[effect];
+    const label = effect === 'trust' && relation
+      ? `${localizeText('Доверие')} · ${localizeText(relation)}` : localizeText(effectLabels[effect]);
     return [el('span', value > 0 ? 'gain' : 'loss', `${label} ${signed.format(value)}`)];
   });
   const context = event.id.startsWith('rain') && event.country ? el('p', 'helper',
@@ -120,14 +122,14 @@ interface PlayHandlers {
   more: () => void;
 }
 
-const percent = new Intl.NumberFormat('ru', { style: 'percent', maximumFractionDigits: 1 });
+const percent = new Intl.NumberFormat(getLanguage() === 'en' ? 'en-US' : 'ru-RU', { style: 'percent', maximumFractionDigits: 1 });
 
 function choiceCard(label: string, details: string, click: () => void, id: string, primary = false): HTMLElement {
   const description = el('span', 'choice-description', details);
   description.id = `${id}-description`;
   const control = button(label, click, primary ? 'choice-card primary' : 'choice-card', id);
   control.setAttribute('aria-describedby', description.id);
-  control.setAttribute('aria-label', label);
+  control.setAttribute('aria-label', localizeText(label));
   control.append(description);
   return control;
 }
@@ -179,7 +181,7 @@ function planControl(life: LifeSnapshot, commit: PlayHandlers['commit']): HTMLEl
     'quiet', 'apply-plan');
   const update = () => {
     const choice = (select.value || null) as Plan | null;
-    description.textContent = choice ? planEffects[choice] : 'Герой будет проживать месяцы без выбранного занятия.';
+    description.textContent = localizeText(choice ? planEffects[choice] : 'Герой будет проживать месяцы без выбранного занятия.');
     save.disabled = choice === current;
   };
   update();
@@ -261,7 +263,10 @@ function controls(life: LifeSnapshot, selected: ActionOption | null, handlers: P
     const delay = el('select');
     delay.id = 'autoplay-delay';
     delay.append(...autoplayDelays.map((seconds) => new Option(
-      seconds === 1 ? '1 секунда' : seconds === 3 ? '3 секунды' : `${seconds} секунд`, String(seconds),
+      getLanguage() === 'en'
+        ? `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`
+        : seconds === 1 ? '1 секунда' : seconds === 3 ? '3 секунды' : `${seconds} секунд`,
+      String(seconds),
     )));
     delay.value = String(handlers.delay);
     delay.addEventListener('change', () => {
@@ -381,7 +386,7 @@ export function play(
   const achievementButton = button('Достижения', () => achievementsModal.showModal(), 'quiet', 'open-achievements');
   const profile = el('section', 'profile', el('div', '',
     heading(life.birth.name),
-    el('p', 'location', `${ageLabel(life.ageInMonths)} · ${demographics.countries[life.countryOfResidence].name}`),
+    el('p', 'location', `${ageLabel(life.ageInMonths)} · ${countryLabel(life.countryOfResidence)}`),
     el('p', 'voice-line', `Желание: «${voice.desire}»`)),
   el('div', 'profile-actions', button('Дневник', handlers.diary, 'quiet', 'open-diary'),
       goalButton, achievementButton, button('Меню', handlers.home, 'quiet', 'menu')));
@@ -391,7 +396,7 @@ export function play(
   };
   const householdMeans = { limited: 'Ограниченный', moderate: 'Средний', high: 'Высокий' };
   const data = facts([
-    ['Страна рождения', demographics.countries[life.birth.countryOfBirth].name],
+    ['Страна рождения', countryLabel(life.birth.countryOfBirth)],
     ['Достаток', `${wealthLabel(life.development.funds)} · ${life.development.funds} ед.`],
     ['Образование', educationLabels[life.development.education]],
     ['Занятость', employmentLabels[life.development.employment]],
@@ -410,7 +415,7 @@ export function play(
     wellbeing, ...development(life),
     indicatorPanel('О герое', 'profile', data, metric('Привлекательность', life.development.appearance), birth)),
     socialCircle(life, handlers.commit));
-  indicators.setAttribute('aria-label', 'Показатели героя');
+  indicators.setAttribute('aria-label', localizeText('Показатели героя'));
   indicators.tabIndex = -1;
   const recent = life.chronicle.slice(-12).reverse().find((event) => event.type === 'world');
   const spotlight = recent?.type === 'world' && life.ageInMonths - recent.ageInMonths <= 2
@@ -419,10 +424,10 @@ export function play(
     : [];
   const turn = controls(life, selected, handlers);
   const workspace = el('section', 'workspace stack', turn);
-  workspace.setAttribute('aria-label', 'Управление жизнью');
+  workspace.setAttribute('aria-label', localizeText('Управление жизнью'));
   workspace.tabIndex = 0;
   const timeline = el('section', 'timeline stack', ...spotlight, chronicle(life, limit, handlers.more));
-  timeline.setAttribute('aria-label', 'Журнал жизни');
+  timeline.setAttribute('aria-label', localizeText('Журнал жизни'));
   timeline.tabIndex = 0;
   const grid = el('div', 'dashboard-grid', workspace, timeline, indicators);
   const sections = [
@@ -432,7 +437,7 @@ export function play(
   ] as const;
   const tabs = el('div', 'dashboard-tabs');
   tabs.setAttribute('role', 'group');
-  tabs.setAttribute('aria-label', 'Разделы игры');
+  tabs.setAttribute('aria-label', localizeText('Разделы игры'));
   for (const [id, label, region] of sections) {
     region.id = `dashboard-${id}`;
     const tab = button(label, () => {
