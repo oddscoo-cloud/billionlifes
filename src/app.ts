@@ -34,10 +34,13 @@ if (masthead) {
     setLanguage(language.value as (typeof languages)[number][0]);
     location.reload();
   });
-  const feedback = feedbackDialog();
-  controls.append(language,
-    button(translate('feedback', 'Предложить или сообщить'), () => feedback.showModal(), 'feedback-entry', 'open-feedback'));
-  masthead.append(controls, feedback);
+  controls.append(language);
+  masthead.append(controls);
+  if (import.meta.env.BASE_URL !== './') {
+    const feedback = feedbackDialog();
+    controls.append(button(translate('feedback', 'Предложить или сообщить'), () => feedback.showModal(), 'feedback-entry', 'open-feedback'));
+    masthead.append(feedback);
+  }
 }
 
 export async function initialize(): Promise<void> {

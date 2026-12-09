@@ -31,17 +31,19 @@ export function diary(life: LifeSnapshot, back: () => void, save: (text: string)
   text.rows = 4;
   text.required = true;
   text.addEventListener('input', () => text.setCustomValidity(''));
-  const submit = el('button', 'primary', tr('Сохранить запись'));
-  submit.type = 'submit';
+  const submit = button(tr('Сохранить запись'), saveEntry, 'primary');
   const form = el('form', 'diary-form', el('label', 'field', tr('Запись от лица героя'), text), submit);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    saveEntry();
+  });
+  function saveEntry(): void {
     if (text.value.trim()) save(text.value);
     else {
       text.setCustomValidity(tr('Напишите хотя бы несколько слов.'));
       text.reportValidity();
     }
-  });
+  }
 
   const context = el('p', 'helper', latest
     ? tr`Возраст героя — ${ageLabel(life.ageInMonths)}. Последнее событие — ${eventLabel(latest)}.`

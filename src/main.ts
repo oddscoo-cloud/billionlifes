@@ -30,9 +30,11 @@ const releaseInfo = el('details', 'site-notes',
     ' · ',
     externalLink('World Bank rainfall indicator', 'https://data.worldbank.org/indicator/AG.LND.PRCP.MM')),
   el('p', '', translate('release-saves',
-    'Сохранения остаются в этом браузере и не синхронизируются с другими устройствами. Очистка данных сайта удалит их.')),
-  el('p', '', translate('release-feedback',
+    'Сохранения остаются в этом браузере и не синхронизируются с другими устройствами. Очистка данных сайта удалит их.')));
+if (import.meta.env.BASE_URL !== './') {
+  releaseInfo.append(el('p', '', translate('release-feedback',
     'Сообщение обратной связи не отправляется автоматически. Если вы отправите подготовленное письмо, в нём будут адрес страницы и сведения о браузере.')));
+}
 app.after(releaseInfo);
 
 function showLanding(): void {
