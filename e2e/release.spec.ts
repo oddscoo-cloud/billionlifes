@@ -13,7 +13,14 @@ test('English-first start, birth flow, save, and reload', async ({ page }) => {
   const visibleCopy = await page.locator('body').innerText();
   expect(visibleCopy).not.toMatch(/[А-Яа-яЁё]/);
 
+  const feedback = page.getByRole('button', { name: 'Feedback' });
+  await feedback.click();
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'beyondbirth001@gmail.com' }))
+    .toHaveAttribute('href', 'mailto:beyondbirth001@gmail.com');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
   await page.getByRole('button', { name: 'Open game' }).click();
+  await expect(feedback).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'New life' })).toBeVisible();
   await page.getByRole('button', { name: 'New life' }).click();
   await page.getByLabel('Hero name').fill('Release test');
