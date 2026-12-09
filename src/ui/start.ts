@@ -115,11 +115,17 @@ export function birthScreen(
   const sex = el('select');
   sex.name = 'sex';
   sex.append(new Option(tr('Женский'), sexes[0]), new Option(tr('Мужской'), sexes[1]));
-  const submit = el('button', 'primary', tr('Показать стартовые условия'));
-  submit.type = 'submit';
+  const submit = button(tr('Показать стартовые условия'), showPreview, 'primary');
+  name.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      showPreview();
+    }
+  });
   const form = el('form', 'birth-form',
     el('label', 'field', tr('Имя героя'), name), el('label', 'field', tr('Пол'), sex));
   form.noValidate = true;
+  form.addEventListener('submit', (event) => event.preventDefault());
   let replaceConfirmation: HTMLInputElement | null = null;
   if (life) {
     const confirmation = el('input');
@@ -165,8 +171,7 @@ export function birthScreen(
   dialog.append(el('p', 'helper', tr('Шанс страны рассчитан по доле рождений в статистике ООН за базовый 2023 год. При перебросе имя и пол сохранятся.')),
     el('div', 'turns', back, button(tr('Перебросить'), roll, 'quiet'),
       button(tr('Начать жизнь'), () => { dialog.close(); start(draft); }, 'primary')));
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
+  function showPreview(): void {
     if (!name.value.trim()) {
       name.setCustomValidity(tr('Введите имя героя.'));
       name.reportValidity();
@@ -179,7 +184,7 @@ export function birthScreen(
     }
     roll();
     dialog.showModal();
-  });
+  }
   return intro(heading(tr('Начало жизни')),
     el('p', 'lede', tr`Страна рождения выпадет среди 193 стран по данным ООН за ${demographics.year} год. Семью и стартовые условия можно будет посмотреть и перебросить.`), form, dialog);
 }
