@@ -1,5 +1,6 @@
 import './ui/styles.css';
 import { button, el, heading } from './ui/elements';
+import { feedbackDialog } from './ui/feedback-dialog';
 import { getLanguage, setLanguage, translate } from './ui/i18n';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -31,7 +32,15 @@ const releaseInfo = el('details', 'site-notes',
     externalLink('World Bank rainfall indicator', 'https://data.worldbank.org/indicator/AG.LND.PRCP.MM')),
   el('p', '', translate('release-saves',
     'Сохранения остаются в этом браузере и не синхронизируются с другими устройствами. Очистка данных сайта удалит их.')));
-if (import.meta.env.BASE_URL !== './') {
+if (import.meta.env.MODE !== 'crazygames') {
+  const masthead = document.querySelector<HTMLElement>('.masthead');
+  if (masthead) {
+    const feedback = feedbackDialog();
+    const openFeedback = button(translate('feedback', 'Предложить или сообщить'),
+      () => feedback.showModal(), 'feedback-entry', 'open-feedback');
+    masthead.append(el('div', 'masthead-controls', openFeedback), feedback);
+  }
+
   releaseInfo.append(el('p', '', translate('release-feedback',
     'Сообщение обратной связи не отправляется автоматически. Если вы отправите подготовленное письмо, в нём будут адрес страницы и сведения о браузере.')));
 }
