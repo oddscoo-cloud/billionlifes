@@ -93,8 +93,8 @@ if (import.meta.env.MODE !== 'crazygames') {
 }
 app.after(releaseInfo);
 
-const howToPlay = el('section', 'site-notes how-to-play',
-  el('h2', '', tr('Как играть')),
+const howToPlay = el('details', 'site-notes how-to-play',
+  el('summary', '', tr('Как играть')),
   el('ol', '',
     el('li', '', tr('Создайте героя и начните новую жизнь. Можно продолжить сохранённую или открыть итог уже завершённой жизни.')),
     el('li', '', tr('Продвигайте время ход за ходом или включите автоход. На важных событиях игра остановится и предложит выбор.')),

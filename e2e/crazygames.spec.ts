@@ -62,7 +62,7 @@ for (const size of [{ width: 800, height: 450 }, { width: 390, height: 844 }]) {
     }, size);
     const game = page.frameLocator('iframe');
     await expect(game.getByRole('button', { name: 'Open game' })).toBeVisible();
-    await expect(game.locator('details.site-notes')).not.toContainText('Feedback');
+    await expect(game.locator('details.site-notes:not(.how-to-play)')).not.toContainText('Feedback');
     await game.getByRole('button', { name: 'Open game' }).click();
     await expect(game.getByRole('button', { name: 'New life' })).toBeVisible();
     await expect(game.locator('#open-feedback, .feedback-dialog')).toHaveCount(0);

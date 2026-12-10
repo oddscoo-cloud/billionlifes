@@ -12,8 +12,8 @@ test('English-first start, birth flow, save, and reload', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'A whole life ahead' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open game' })).toBeVisible();
-  await expect(page.locator('details.site-notes')).toContainText('United Nations DESA');
-  await expect(page.locator('details.site-notes')).toContainText('medical advice');
+  await expect(page.locator('details.site-notes:not(.how-to-play)')).toContainText('United Nations DESA');
+  await expect(page.locator('details.site-notes:not(.how-to-play)')).toContainText('medical advice');
 
   const visibleCopy = (await page.locator('body').innerText()).replaceAll('Русский', '');
   expect(visibleCopy).not.toMatch(/[А-Яа-яЁё]/);
@@ -82,9 +82,12 @@ test('winter decorations follow the season and persist the opt-out setting', asy
   await page.goto('/billionlifes/');
   const language = page.locator('.language-select');
   await expect(language).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'How to play' })).toBeVisible();
+  await expect(page.locator('.how-to-play summary')).toBeVisible();
+  await expect(page.locator('.how-to-play summary')).toHaveText('How to play');
+  await expect(page.locator('.how-to-play ol')).not.toBeVisible();
   await language.selectOption('ru');
-  await expect(page.getByRole('heading', { name: 'Как играть' })).toBeVisible();
+  await expect(page.locator('.how-to-play summary')).toBeVisible();
+  await expect(page.locator('.how-to-play summary')).toHaveText('Как играть');
   await language.selectOption('en');
 
   await expect(page.locator('body')).toHaveClass(/winter-theme/);
@@ -102,7 +105,8 @@ test('winter decorations follow the season and persist the opt-out setting', asy
   await page.getByRole('button', { name: 'Turn winter decorations on' }).click();
   await expect(page.locator('body')).toHaveClass(/winter-theme/);
 
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Decoration must be static even when reduced motion is not requested.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const animation = await page.locator('.masthead').evaluate((element) =>
     getComputedStyle(element, '::before').animationName);
   expect(animation).toBe('none');
@@ -133,6 +137,36 @@ test('achievement and archive labels are translated in English', async ({ page }
   await page.getByRole('button', { name: 'My lives' }).click();
   await expect(page.getByRole('heading', { name: 'Archived lives' })).toBeVisible();
 });
+
+for (const viewport of [{ width: 1366, height: 688 }, { width: 390, height: 844 }, { width: 800, height: 450 }]) {
+  test(`game guide stays collapsed and leaves gameplay usable at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/billionlifes/');
+    const guide = page.locator('.how-to-play');
+    await expect(guide).not.toHaveAttribute('open');
+    await expect(guide.locator('ol')).not.toBeVisible();
+    await page.getByRole('button', { name: 'Open game' }).click();
+    await page.getByRole('button', { name: 'New life' }).click();
+    await page.getByLabel('Hero name').fill('Guide test');
+    await page.getByRole('button', { name: 'Show starting conditions' }).click();
+    await page.getByRole('button', { name: 'Start life' }).click();
+
+    const workspace = page.locator('.workspace');
+    const closedHeight = await workspace.evaluate(element => element.getBoundingClientRect().height);
+    expect(closedHeight).toBeGreaterThan(200);
+    await guide.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(guide.locator('li')).toHaveCount(5);
+    await expect(guide.locator('ol')).toBeVisible();
+    expect(await workspace.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(closedHeight);
+    await page.keyboard.press('Enter');
+    await expect(guide.locator('ol')).not.toBeVisible();
+    await page.getByRole('button', { name: 'Select goals' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
 
 test('all dialogs display English copy', async ({ page }) => {
   await page.goto('/billionlifes/');
