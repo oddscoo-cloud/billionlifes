@@ -571,6 +571,81 @@ button.guide-entry:hover { background: #9acfbb12; }
   .album-moment-controls { justify-content: flex-start; }
 }
 
+.winter-theme .masthead {
+  position: relative;
+  padding-top: 1.15rem;
+}
+.winter-theme .masthead::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: .85rem;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #f3cf7a 0 2px, transparent 3px) 12px 2px / 64px 10px repeat-x,
+    radial-gradient(circle, #d96f64 0 2px, transparent 3px) 42px 5px / 64px 10px repeat-x,
+    linear-gradient(175deg, transparent 46%, #b48a52 48% 52%, transparent 54%);
+  animation: winter-garland-glow 2.8s ease-in-out 1;
+}
+.winter-theme .brand { position: relative; }
+.winter-theme .brand::after {
+  position: absolute;
+  top: -.35rem;
+  left: .12rem;
+  width: .68rem;
+  height: .38rem;
+  content: "";
+  border-radius: 90% 15% 0 0;
+  background: #c9544f;
+  box-shadow: 0 .2rem 0 -.03rem #f5eee4;
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+.winter-theme .start-screen,
+.winter-theme .dashboard {
+  position: relative;
+  isolation: isolate;
+}
+.winter-theme .start-screen::before,
+.winter-theme .dashboard::before {
+  position: absolute;
+  z-index: -1;
+  right: .75rem;
+  bottom: .4rem;
+  content: "❄";
+  color: #dceaf0;
+  font-size: 1.6rem;
+  opacity: .35;
+  pointer-events: none;
+}
+.winter-theme .start-screen::after,
+.winter-theme .dashboard::after {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: 7rem;
+  height: 1rem;
+  content: "";
+  border-radius: 100% 0 0;
+  background: linear-gradient(180deg, transparent, #eaf5f322);
+  pointer-events: none;
+}
+.winter-theme-toggle {
+  min-height: 2.25rem;
+  padding: .35rem .65rem;
+  color: #e8d5a5;
+  background: transparent;
+  font-size: .82rem;
+}
+@keyframes winter-garland-glow {
+  0%, 100% { filter: brightness(.9); }
+  50% { filter: brightness(1.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .winter-theme .masthead::before { animation: none; }
+}
+
 .lesson-dialog {
   width: min(38rem, calc(100% - 1.5rem));
   max-height: calc(100dvh - 1.5rem);

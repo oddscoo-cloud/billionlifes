@@ -1231,5 +1231,10 @@
   "Альбом жизни повреждён. Обратитесь в поддержку перед очисткой данных браузера.": "The life album is damaged. Contact support before clearing browser data.",
   "Показать ещё": "Show more",
   "Разрешены две кризисные ситуации, либо разрешена одна и в хронике зафиксирована потеря родителя, брата или сестры.": "Resolved two crises, or one crisis with a recorded loss of a parent or sibling.",
-  "Начат жизненный проект либо в хронике зафиксировано действие наставничества.": "Started a life project or recorded a mentoring action in the chronicle."
+  "Начат жизненный проект либо в хронике зафиксировано действие наставничества.": "Started a life project or recorded a mentoring action in the chronicle.",
+  "Зимний декор включается с декабря по февраль.": "Winter decorations are seasonal (December–February).",
+  "Отключить зимнее оформление": "Turn winter decorations off",
+  "Включить зимнее оформление": "Turn winter decorations on",
+  "Не удалось сохранить настройку зимнего оформления.": "Could not save the winter decoration setting.",
+  "Не удалось прочитать настройку зимнего оформления.": "Could not read the winter decoration setting."
 }
