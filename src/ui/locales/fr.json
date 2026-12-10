@@ -1246,5 +1246,8 @@
   "Продвигайте время ход за ходом или включите автоход. На важных событиях игра остановится и предложит выбор.": "Avancez tour après tour ou activez l’avancement automatique. Lors des événements importants, le jeu s’arrête pour vous proposer un choix.",
   "Следите за хроникой, самочувствием, отношениями, учёбой и работой: решения меняют дальнейшие возможности, но не отменяют случайность.": "Suivez la chronique, le bien-être, les relations, les études et le travail : vos choix modifient les possibilités à venir, mais le hasard reste présent.",
   "Прогресс сохраняется в этом браузере. Коллекция достижений показывает открытия, а архив — прошлые жизни и их альбомы.": "La progression est enregistrée dans ce navigateur. La collection répertorie les succès débloqués et l’archive conserve les vies passées et leurs albums.",
-  "После смерти героя откройте итог жизни, чтобы просмотреть его путь. Затем можно начать новую историю.": "Après la mort du personnage, ouvrez le bilan de vie pour revoir son parcours. Vous pourrez ensuite commencer une nouvelle histoire."
+  "После смерти героя откройте итог жизни, чтобы просмотреть его путь. Затем можно начать новую историю.": "Après la mort du personnage, ouvrez le bilan de vie pour revoir son parcours. Vous pourrez ensuite commencer une nouvelle histoire.",
+  "Справка": "Aide",
+  "В главное меню": "Menu principal",
+  "Все ходы сохраняются автоматически.": "Chaque tour est sauvegardé automatiquement."
 }

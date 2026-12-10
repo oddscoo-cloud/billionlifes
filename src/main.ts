@@ -3,6 +3,7 @@ import { button, el, heading } from './ui/elements';
 import { feedbackDialog } from './ui/feedback-dialog';
 import { getLanguage, languages, setLanguage, translate, tr } from './ui/i18n';
 import { initializeWinterTheme, setWinterThemeEnabled, winterThemeState } from './ui/winter-theme';
+import { initializeSiteHelp } from './ui/site-help';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 setLanguage(getLanguage());
@@ -105,6 +106,7 @@ const howToPlay = el('details', 'site-notes how-to-play',
     el('li', '', tr('Прогресс сохраняется в этом браузере. Коллекция достижений показывает открытия, а архив — прошлые жизни и их альбомы.')),
     el('li', '', tr('После смерти героя откройте итог жизни, чтобы просмотреть его путь. Затем можно начать новую историю.'))));
 releaseInfo.after(howToPlay);
+initializeSiteHelp([releaseInfo, howToPlay]);
 
 function showLanding(): void {
   const openGame = button(translate('open-game', 'Открыть игру'), () => void startGame(), 'primary', 'open-game');

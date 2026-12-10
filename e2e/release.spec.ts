@@ -139,7 +139,7 @@ test('achievement and archive labels are translated in English', async ({ page }
 });
 
 for (const viewport of [{ width: 1366, height: 688 }, { width: 390, height: 844 }, { width: 800, height: 450 }]) {
-  test(`game guide stays collapsed and leaves gameplay usable at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`gameplay help stays out of the layout at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/billionlifes/');
     const guide = page.locator('.how-to-play');
@@ -154,19 +154,74 @@ for (const viewport of [{ width: 1366, height: 688 }, { width: 390, height: 844 
     const workspace = page.locator('.workspace');
     const closedHeight = await workspace.evaluate(element => element.getBoundingClientRect().height);
     expect(closedHeight).toBeGreaterThan(200);
+    await expect(page.locator('body > .site-notes')).toHaveCount(0);
+    await expect(guide.locator('summary')).not.toBeVisible();
+    const help = page.getByRole('button', { name: 'Help', exact: true });
+    await help.click();
+    await expect(help).toHaveAttribute('aria-expanded', 'true');
     await guide.locator('summary').focus();
     await page.keyboard.press('Enter');
     await expect(guide.locator('li')).toHaveCount(5);
     await expect(guide.locator('ol')).toBeVisible();
     expect(await workspace.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(closedHeight);
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(help).toHaveAttribute('aria-expanded', 'false');
     await expect(guide.locator('ol')).not.toBeVisible();
+    await help.click();
+    await page.getByRole('heading', { name: 'Guide test', exact: true }).click();
+    await expect(help).toHaveAttribute('aria-expanded', 'false');
     await page.getByRole('button', { name: 'Select goals' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Main menu', exact: true }).click();
+    await expect(help).not.toBeVisible();
+    await expect(page.locator('body > .site-notes')).toHaveCount(2);
+    await expect(guide.locator('summary')).toBeVisible();
+    await expect(guide).not.toHaveAttribute('open');
   });
 }
+
+test('main menu stops autoplay and preserves the exact saved life across reload', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'getRandomValues', {
+      value: (array: Uint32Array) => { array.fill(1); return array; },
+    });
+  });
+  const readSave = () => page.evaluate(() => new Promise<unknown>((resolve, reject) => {
+    const request = indexedDB.open('billionlifes');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const transaction = db.transaction('lives');
+      const record = transaction.objectStore('lives').get('current');
+      record.onsuccess = () => resolve(record.result);
+      record.onerror = () => reject(record.error);
+      transaction.oncomplete = () => db.close();
+    };
+  }));
+  await page.goto('/billionlifes/');
+  await page.getByRole('button', { name: 'Open game', exact: true }).click();
+  await page.getByRole('button', { name: 'New life', exact: true }).click();
+  await page.getByLabel('Hero name').fill('Saved hero');
+  await page.getByRole('button', { name: 'Show starting conditions' }).click();
+  await page.getByRole('button', { name: 'Start life', exact: true }).click();
+  await page.getByRole('button', { name: 'Advance one month', exact: true }).click();
+  await expect(page.locator('.location')).toContainText('1 mth');
+  const saved = await readSave();
+  await page.locator('#autoplay').click();
+  await page.getByRole('button', { name: 'Main menu', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
+  await page.clock.runFor(10_000);
+  expect(await readSave()).toEqual(saved);
+  await page.reload();
+  await page.getByRole('button', { name: 'Open game', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Saved hero', exact: true })).toBeVisible();
+  await expect(page.locator('.location')).toContainText('1 mth');
+  expect(await readSave()).toEqual(saved);
+});
 
 test('all dialogs display English copy', async ({ page }) => {
   await page.goto('/billionlifes/');
@@ -207,6 +262,8 @@ test('all dialogs display English copy', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.goto('http://127.0.0.1:4174/billionlifes/');
+  // Wait for startup before replacing the app with the summary fixture.
+  await expect(page.getByRole('button', { name: 'Open game', exact: true })).toBeVisible();
   await page.evaluate(async () => {
     const [{ createLife }, { startLife }, { summary }] = await Promise.all([
       import('/billionlifes/src/sim/birth.ts'),

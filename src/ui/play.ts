@@ -388,12 +388,14 @@ export function play(
     : tr('Выбрать цели'), () => goals.showModal(), 'quiet', 'open-goals');
   const achievementsModal = achievementsDialog(life, recordedAchievements);
   const achievementButton = button(tr('Достижения'), () => achievementsModal.showModal(), 'quiet', 'open-achievements');
+  const homeButton = button(tr('В главное меню'), handlers.home, 'quiet', 'menu');
+  homeButton.title = tr('Все ходы сохраняются автоматически.');
   const profile = el('section', 'profile', el('div', '',
     heading(life.birth.name),
     el('p', 'location', `${ageLabel(life.ageInMonths)} · ${countryLabel(life.countryOfResidence)}`),
     el('p', 'voice-line', tr`Желание: «${tr(voice.desire)}»`)),
   el('div', 'profile-actions', button(tr('Дневник'), handlers.diary, 'quiet', 'open-diary'),
-      goalButton, achievementButton, button(tr('Меню'), handlers.home, 'quiet', 'menu')));
+      goalButton, achievementButton, homeButton));
   const { family, startingHealth } = life.birth;
   const caregivers = {
     'two-parents': tr('Двое родителей'), 'one-parent': tr('Один родитель'), 'other-guardians': tr('Другие опекуны'),

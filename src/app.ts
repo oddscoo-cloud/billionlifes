@@ -20,6 +20,7 @@ import { achievementCollection } from './ui/achievement-collection';
 import { lifeArchive } from './ui/life-archive';
 import './ui/styles.css';
 import { tr } from './ui/i18n';
+import { setGameplayHelp } from './ui/site-help';
 import type { Achievement, AchievementRarity } from './sim/achievements';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -246,6 +247,7 @@ function mount(session: LifeSession): void {
 
   function render(focus?: string, quiet = false): void {
     const life = session.current?.life ?? null;
+    setGameplayHelp(screen === 'play' && life !== null && life.status.type !== 'dead');
     if (screen === 'birth') {
       app.replaceChildren(birthScreen(life, () => setScreen('home'), (name, sex) => {
         const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
