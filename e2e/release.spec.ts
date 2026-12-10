@@ -1,16 +1,21 @@
 import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }, testInfo) => {
+  if (testInfo.title.includes('winter decorations')) return;
+  await page.addInitScript(() => localStorage.setItem('beyond-birth-winter-decorations-disabled', 'true'));
+});
+
 test('English-first start, birth flow, save, and reload', async ({ page }) => {
   await page.goto('/billionlifes/');
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'A whole life ahead' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open game' })).toBeVisible();
-  await expect(page.locator('.site-notes')).toContainText('United Nations DESA');
-  await expect(page.locator('.site-notes')).toContainText('medical advice');
+  await expect(page.locator('details.site-notes:not(.how-to-play)')).toContainText('United Nations DESA');
+  await expect(page.locator('details.site-notes:not(.how-to-play)')).toContainText('medical advice');
 
-  const visibleCopy = await page.locator('body').innerText();
+  const visibleCopy = (await page.locator('body').innerText()).replaceAll('Русский', '');
   expect(visibleCopy).not.toMatch(/[А-Яа-яЁё]/);
 
   const feedback = page.getByRole('button', { name: 'Feedback' });
@@ -39,6 +44,183 @@ test('English-first start, birth flow, save, and reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Open game' }).click();
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
   await expect(page.locator('body')).toContainText('Release test');
+});
+
+test('a replaced life stays in the archive and its album exports as an image', async ({ page }) => {
+  await page.goto('/billionlifes/');
+  await page.getByRole('button', { name: 'Open game' }).click();
+  await page.getByRole('button', { name: 'New life' }).click();
+  await page.getByLabel('Hero name').fill('Archive test');
+  await page.getByRole('button', { name: 'Show starting conditions' }).click();
+  await page.getByRole('button', { name: 'Start life' }).click();
+
+  await page.locator('#menu').click();
+  await page.getByRole('button', { name: 'New life' }).click();
+  await page.locator('#replace-confirmation').check();
+  await page.getByLabel('Hero name').fill('Replacement');
+  await page.getByRole('button', { name: 'Show starting conditions' }).click();
+  await page.getByRole('button', { name: 'Start life' }).click();
+
+  await page.locator('#menu').click();
+  await page.getByRole('button', { name: 'My lives' }).click();
+  await expect(page.getByRole('button', { name: /Replacement/ })).toContainText('In progress');
+  const archivedLife = page.getByRole('button', { name: /Archive test/ });
+  await expect(archivedLife).toContainText('Interrupted by a new life');
+  await archivedLife.click();
+  await page.getByText('Choose a moment from the chronicle').click();
+  await page.getByRole('button', { name: 'Add moment' }).click();
+  await expect(page.locator('.album-moment')).toHaveCount(1);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download album as image' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('Archive test-album.png');
+});
+
+test('winter decorations follow the season and persist the opt-out setting', async ({ page }) => {
+  await page.clock.install({ time: new Date(2025, 11, 1, 12) });
+  await page.goto('/billionlifes/');
+  const language = page.locator('.language-select');
+  await expect(language).toBeVisible();
+  await expect(page.locator('.how-to-play summary')).toBeVisible();
+  await expect(page.locator('.how-to-play summary')).toHaveText('How to play');
+  await expect(page.locator('.how-to-play ol')).not.toBeVisible();
+  await language.selectOption('ru');
+  await expect(page.locator('.how-to-play summary')).toBeVisible();
+  await expect(page.locator('.how-to-play summary')).toHaveText('Как играть');
+  await language.selectOption('en');
+
+  await expect(page.locator('body')).toHaveClass(/winter-theme/);
+  const toggle = page.getByRole('button', { name: 'Turn winter decorations off' });
+  await expect(toggle).toBeEnabled();
+
+  await toggle.click();
+  await expect(page.locator('body')).not.toHaveClass(/winter-theme/);
+  await expect(page.getByRole('button', { name: 'Turn winter decorations on' })).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => page.evaluate(() =>
+    localStorage.getItem('beyond-birth-winter-decorations-disabled'))).toBe('true');
+
+  await page.reload();
+  await expect(page.locator('body')).not.toHaveClass(/winter-theme/);
+  await page.getByRole('button', { name: 'Turn winter decorations on' }).click();
+  await expect(page.locator('body')).toHaveClass(/winter-theme/);
+
+  // Decoration must be static even when reduced motion is not requested.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const animation = await page.locator('.masthead').evaluate((element) =>
+    getComputedStyle(element, '::before').animationName);
+  expect(animation).toBe('none');
+  const snowAnimation = await page.locator('body').evaluate((element) =>
+    ({
+      symbol: getComputedStyle(element, '::before').content,
+      animation: getComputedStyle(element, '::before').animationName,
+    }));
+  expect(snowAnimation.symbol).toContain('❄');
+  expect(snowAnimation.animation).toBe('none');
+  await page.getByRole('button', { name: 'Open game' }).click();
+  const tree = await page.locator('.home-dashboard').evaluate((element) =>
+    getComputedStyle(element, '::before').clipPath);
+  expect(tree).toContain('polygon');
+  const candy = await page.locator('.home-action-card').evaluate((element) =>
+    getComputedStyle(element, '::after').backgroundImage);
+  expect(candy).toContain('repeating-linear-gradient');
+});
+
+test('achievement and archive labels are translated in English', async ({ page }) => {
+  await page.goto('/billionlifes/');
+  await page.getByRole('button', { name: 'Open game' }).click();
+
+  await page.getByRole('button', { name: 'Achievement collection' }).click();
+  await expect(page.getByRole('heading', { name: 'Achievement collection' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+
+  await page.getByRole('button', { name: 'My lives' }).click();
+  await expect(page.getByRole('heading', { name: 'Archived lives' })).toBeVisible();
+});
+
+for (const viewport of [{ width: 1366, height: 688 }, { width: 390, height: 844 }, { width: 800, height: 450 }]) {
+  test(`gameplay help stays out of the layout at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/billionlifes/');
+    const guide = page.locator('.how-to-play');
+    await expect(guide).not.toHaveAttribute('open');
+    await expect(guide.locator('ol')).not.toBeVisible();
+    await page.getByRole('button', { name: 'Open game' }).click();
+    await page.getByRole('button', { name: 'New life' }).click();
+    await page.getByLabel('Hero name').fill('Guide test');
+    await page.getByRole('button', { name: 'Show starting conditions' }).click();
+    await page.getByRole('button', { name: 'Start life' }).click();
+
+    const workspace = page.locator('.workspace');
+    const closedHeight = await workspace.evaluate(element => element.getBoundingClientRect().height);
+    expect(closedHeight).toBeGreaterThan(200);
+    await expect(page.locator('body > .site-notes')).toHaveCount(0);
+    await expect(guide.locator('summary')).not.toBeVisible();
+    const help = page.getByRole('button', { name: 'Help', exact: true });
+    await help.click();
+    await expect(help).toHaveAttribute('aria-expanded', 'true');
+    await guide.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(guide.locator('li')).toHaveCount(5);
+    await expect(guide.locator('ol')).toBeVisible();
+    expect(await workspace.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(closedHeight);
+    await page.keyboard.press('Escape');
+    await expect(help).toHaveAttribute('aria-expanded', 'false');
+    await expect(guide.locator('ol')).not.toBeVisible();
+    await help.click();
+    await page.getByRole('heading', { name: 'Guide test', exact: true }).click();
+    await expect(help).toHaveAttribute('aria-expanded', 'false');
+    await page.getByRole('button', { name: 'Select goals' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Main menu', exact: true }).click();
+    await expect(help).not.toBeVisible();
+    await expect(page.locator('body > .site-notes')).toHaveCount(2);
+    await expect(guide.locator('summary')).toBeVisible();
+    await expect(guide).not.toHaveAttribute('open');
+  });
+}
+
+test('main menu stops autoplay and preserves the exact saved life across reload', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'getRandomValues', {
+      value: (array: Uint32Array) => { array.fill(1); return array; },
+    });
+  });
+  const readSave = () => page.evaluate(() => new Promise<unknown>((resolve, reject) => {
+    const request = indexedDB.open('billionlifes');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const transaction = db.transaction('lives');
+      const record = transaction.objectStore('lives').get('current');
+      record.onsuccess = () => resolve(record.result);
+      record.onerror = () => reject(record.error);
+      transaction.oncomplete = () => db.close();
+    };
+  }));
+  await page.goto('/billionlifes/');
+  await page.getByRole('button', { name: 'Open game', exact: true }).click();
+  await page.getByRole('button', { name: 'New life', exact: true }).click();
+  await page.getByLabel('Hero name').fill('Saved hero');
+  await page.getByRole('button', { name: 'Show starting conditions' }).click();
+  await page.getByRole('button', { name: 'Start life', exact: true }).click();
+  await page.getByRole('button', { name: 'Advance one month', exact: true }).click();
+  await expect(page.locator('.location')).toContainText('1 mth');
+  const saved = await readSave();
+  await page.locator('#autoplay').click();
+  await page.getByRole('button', { name: 'Main menu', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
+  await page.clock.runFor(10_000);
+  expect(await readSave()).toEqual(saved);
+  await page.reload();
+  await page.getByRole('button', { name: 'Open game', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Saved hero', exact: true })).toBeVisible();
+  await expect(page.locator('.location')).toContainText('1 mth');
+  expect(await readSave()).toEqual(saved);
 });
 
 test('all dialogs display English copy', async ({ page }) => {
@@ -80,6 +262,8 @@ test('all dialogs display English copy', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.goto('http://127.0.0.1:4174/billionlifes/');
+  // Wait for startup before replacing the app with the summary fixture.
+  await expect(page.getByRole('button', { name: 'Open game', exact: true })).toBeVisible();
   await page.evaluate(async () => {
     const [{ createLife }, { startLife }, { summary }] = await Promise.all([
       import('/billionlifes/src/sim/birth.ts'),

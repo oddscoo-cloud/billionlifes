@@ -33,6 +33,7 @@ import { actionEffects, childhoodEffects, crisisEffects, decisionContext, planEf
 import { innerVoice } from '../sim/inner-voice';
 import { goalDescriptions, goalIds, goalLabels, goalProgress, setGoal } from '../sim/goals';
 import { achievements } from '../sim/achievements';
+import type { LifeAchievementId } from '../sim/achievements';
 
 export function metric(label: string, value: number): HTMLElement {
   const meter = el('meter');
@@ -219,10 +220,13 @@ function actionPreview(life: LifeSnapshot, selected: ActionOption, handlers: Pla
   return preview;
 }
 
-function achievementsDialog(life: LifeSnapshot): HTMLDialogElement {
+function achievementsDialog(
+  life: LifeSnapshot,
+  recordedAchievements: readonly LifeAchievementId[],
+): HTMLDialogElement {
   const title = el('h2', '', tr('Достижения жизни'));
   title.id = 'achievements-title';
-  const items = achievements(life);
+  const items = achievements(life, recordedAchievements);
   const unlocked = items.filter((item) => item.unlocked).length;
   const dialog = el('dialog', 'achievements-dialog',
     title,
@@ -370,7 +374,11 @@ function wellbeingPanel(life: LifeSnapshot, commit: PlayHandlers['commit']): HTM
 }
 
 export function play(
-  life: LifeSnapshot, selected: ActionOption | null, limit: number, handlers: PlayHandlers,
+  life: LifeSnapshot,
+  selected: ActionOption | null,
+  limit: number,
+  handlers: PlayHandlers,
+  recordedAchievements: readonly LifeAchievementId[] = [],
 ): HTMLElement {
   const voice = innerVoice(life);
   const goals = goalsDialog(life, handlers.commit);
@@ -378,14 +386,16 @@ export function play(
   const goalButton = button(lifeGoals.length
     ? tr`Цели · ${lifeGoals.length}/3`
     : tr('Выбрать цели'), () => goals.showModal(), 'quiet', 'open-goals');
-  const achievementsModal = achievementsDialog(life);
+  const achievementsModal = achievementsDialog(life, recordedAchievements);
   const achievementButton = button(tr('Достижения'), () => achievementsModal.showModal(), 'quiet', 'open-achievements');
+  const homeButton = button(tr('В главное меню'), handlers.home, 'quiet', 'menu');
+  homeButton.title = tr('Все ходы сохраняются автоматически.');
   const profile = el('section', 'profile', el('div', '',
     heading(life.birth.name),
     el('p', 'location', `${ageLabel(life.ageInMonths)} · ${countryLabel(life.countryOfResidence)}`),
     el('p', 'voice-line', tr`Желание: «${tr(voice.desire)}»`)),
   el('div', 'profile-actions', button(tr('Дневник'), handlers.diary, 'quiet', 'open-diary'),
-      goalButton, achievementButton, button(tr('Меню'), handlers.home, 'quiet', 'menu')));
+      goalButton, achievementButton, homeButton));
   const { family, startingHealth } = life.birth;
   const caregivers = {
     'two-parents': tr('Двое родителей'), 'one-parent': tr('Один родитель'), 'other-guardians': tr('Другие опекуны'),
