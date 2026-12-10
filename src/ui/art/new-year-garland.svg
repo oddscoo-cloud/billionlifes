@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 64" fill="none">
+<defs>
+ <g id="sprig" stroke-linecap="round">
+  <path d="M0 6 80 22" stroke="#b19a60" stroke-width="2"/>
+  <path d="m8 8 8-10m-3 12 16-9m-5 11 18-9m-5 12 18-9m-5 12 18-8m-6 10 15-6M10 8l7 15m7-12 9 17m5-14 10 17m4-14 11 16m2-13 12 12" stroke="#365e49" stroke-width="5"/>
+  <path d="m12 9 15-7m5 12 17-8m-4 11 19-6M20 11l10 13m14-7 11 12m7-9 11 10" stroke="#628d69" stroke-width="2"/>
+ </g>
+ <g id="bauble">
+  <path d="M0 0v25" stroke="#c0a76c"/>
+  <rect x="-4" y="23" width="8" height="5" rx="1" fill="#d5ba77"/>
+  <circle cy="39" r="12" fill="#bd5d50" stroke="#e29b79"/>
+  <path d="M-10 35q10 9 20 0m-17 10q7-5 14 0" stroke="#f3d69c" stroke-width="2"/>
+  <path d="M-5 30q-4 2-4 6" stroke="#fce6cb" stroke-width="2" stroke-linecap="round"/>
+ </g>
+</defs>
+<path d="M0 5Q120 35 240 5T480 5" stroke="#304d3c" stroke-width="12"/>
+<use href="#sprig"/><use href="#sprig" x="80" y="9"/><use href="#sprig" x="160"/>
+<use href="#sprig" transform="translate(480 0) scale(-1 1)"/><use href="#sprig" transform="translate(400 9) scale(-1 1)"/><use href="#sprig" transform="translate(320 0) scale(-1 1)"/>
+<use href="#bauble" x="120" y="6"/><use href="#bauble" x="360" y="6"/>
+<path d="M240 8v19m0 0 4 9 10 1-8 7 3 10-9-5-9 5 3-10-8-7 10-1Z" stroke="#f3d38a" fill="#d8ae61"/>
+<g fill="#d67963"><circle cx="43" cy="12" r="3"/><circle cx="50" cy="16" r="3"/><circle cx="46" cy="20" r="3"/><circle cx="437" cy="12" r="3"/><circle cx="430" cy="16" r="3"/><circle cx="434" cy="20" r="3"/></g>
+</svg>

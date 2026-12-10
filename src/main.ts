@@ -17,6 +17,9 @@ if (!initialWinterTheme.storageAvailable) {
 
 const masthead = document.querySelector<HTMLElement>('.masthead');
 if (masthead) {
+  const garland = el('div', 'new-year-garland');
+  garland.setAttribute('aria-hidden', 'true');
+  masthead.after(garland);
   const controls = masthead.querySelector('.masthead-controls') ?? el('div', 'masthead-controls');
   const language = el('select', 'language-select');
   language.setAttribute('aria-label', tr('Язык игры'));

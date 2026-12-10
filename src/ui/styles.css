@@ -750,3 +750,69 @@ body.winter-theme:has(.dashboard)::after { bottom: 1rem; right: 2rem; }
   padding: 0;
   border: 0;
 }
+
+/* New Year illustrations are small local SVGs, painted once with no animation. */
+.new-year-garland { display: none; }
+.winter-theme .new-year-garland {
+  display: block;
+  height: 3.5rem;
+  flex: none;
+  background: url('./art/new-year-garland.svg') center top / 26rem auto repeat-x;
+  pointer-events: none;
+}
+.winter-theme .home-story::before {
+  content: '';
+  position: absolute;
+  right: 2rem;
+  bottom: .5rem;
+  width: 12rem;
+  height: 7rem;
+  background: url('./art/new-year-gifts.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+.winter-theme .home-story::after { bottom: 7.5rem; width: 2rem; height: 2rem; font-size: 1.5rem; }
+.winter-theme .intro-art::after {
+  width: min(75%, 19rem);
+  height: 24rem;
+  right: 5%;
+  background: url('./art/new-year-tree.svg') bottom / contain no-repeat;
+  clip-path: none;
+}
+.winter-theme .home-dashboard::after {
+  width: 7rem;
+  height: 9.5rem;
+  left: 22%;
+  opacity: 1;
+  background: url('./art/new-year-tree.svg') bottom / contain no-repeat;
+  clip-path: none;
+}
+.winter-theme dialog { padding-top: 2.5rem; }
+.winter-theme dialog::after {
+  content: '';
+  position: absolute;
+  top: .1rem;
+  left: 50%;
+  width: 15rem;
+  max-width: 80%;
+  height: 2rem;
+  transform: translateX(-50%);
+  background: url('./art/new-year-garland.svg') center top / contain no-repeat;
+  pointer-events: none;
+}
+@media (max-width: 48rem) {
+  .winter-theme .new-year-garland { height: 2.6rem; background-size: 20rem auto; }
+  .winter-theme .intro-art { min-height: 14rem; }
+  .winter-theme .intro-art::after { width: 10rem; height: 13rem; right: 12%; }
+  .winter-theme .home-story::before {
+    left: .5rem;
+    right: .5rem;
+    width: auto;
+    height: 9rem;
+    background:
+      url('./art/new-year-tree.svg') left bottom / 7rem 9rem no-repeat,
+      url('./art/new-year-gifts.svg') right bottom / 7.5rem 5rem no-repeat;
+  }
+  .winter-theme .home-story::after { display: none; }
+  .winter-theme .home-dashboard::before,
+  .winter-theme .home-dashboard::after { display: none; }
+}
