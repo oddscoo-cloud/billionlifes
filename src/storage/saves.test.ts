@@ -5,7 +5,9 @@ import { createLife } from '../sim/birth';
 import { advanceMonth, startLife } from '../sim/life';
 import { drawRandom } from '../sim/random';
 import { decodeSave, InvalidSaveError } from './schema';
+import { achievementFactsStore, achievementProfileKey, achievementProfileStore } from './achievement-profile';
 import { openSaves, SaveConflictError, saveDatabaseVersion } from './saves';
+import { AlbumConflictError, InvalidAlbumSelectionError } from './life-archive';
 import { LifeSession } from './session';
 
 const newborn = () => startLife(createLife({ name: 'Саша', sex: 'female', seed: 42 }));
@@ -238,6 +240,108 @@ it('upgrades an existing IndexedDB version-one database and assigns the legacy l
   expect(migrated.profile.unlocked['first-life']).toBeDefined();
   expect((await store.load()).migrationNotice).toBe(false);
   store.close();
+});
+
+it('adds archive stores to an existing version-two achievement database', async () => {
+  const factory = new IDBFactory();
+  await new Promise<void>((resolve, reject) => {
+    const request = factory.open('billionlifes', 2);
+    request.onerror = () => reject(request.error);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('lives');
+      request.result.createObjectStore(achievementProfileStore);
+      request.result.createObjectStore(achievementFactsStore);
+    };
+    request.onsuccess = () => {
+      const database = request.result;
+      const transaction = database.transaction(
+        ['lives', achievementProfileStore, achievementFactsStore], 'readwrite',
+      );
+      transaction.oncomplete = () => { database.close(); resolve(); };
+      transaction.onabort = () => { database.close(); reject(transaction.error); };
+      transaction.objectStore('lives').put({
+        schemaVersion: 6,
+        revision: 1,
+        lifeId: 'legacy-life',
+        life: newborn(),
+      }, 'current');
+      transaction.objectStore(achievementProfileStore).put({ version: 1, unlocked: {} }, achievementProfileKey);
+    };
+  });
+
+  const store = await openSaves(factory);
+  const upgraded = await store.load();
+  expect(upgraded.current?.lifeId).toBe('legacy-life');
+  expect(upgraded.archives).toEqual([]);
+  expect(upgraded.albums).toEqual([]);
+  store.close();
+});
+
+it('archives a replaced life atomically and keeps its album moments', async () => {
+  const store = await openSaves(new IDBFactory());
+  const original = await store.write(newborn(), null);
+  const lifeId = original.current.lifeId;
+  expect(lifeId).toBeTruthy();
+  if (!lifeId) throw new Error('A saved life must have an ID');
+  await store.writeAlbum(lifeId, [0], 0);
+
+  const next = startLife(createLife({ name: 'Мира', sex: 'female', seed: 77 }));
+  const replaced = await store.write(next, original.current.revision, true);
+  expect(replaced.archivedLife).toMatchObject({
+    lifeId,
+    saved: original.current,
+    status: 'interrupted',
+  });
+  expect(replaced.current.lifeId).not.toBe(lifeId);
+
+  const loaded = await store.load();
+  expect(loaded.archives[0]).toMatchObject({
+    lifeId,
+    saved: original.current,
+    status: 'interrupted',
+  });
+  expect(loaded.albums).toContainEqual({
+    version: 1,
+    lifeId,
+    revision: 1,
+    eventIndexes: [0],
+  });
+  store.close();
+});
+
+it('marks a completed life as completed when it is replaced', async () => {
+  const store = await openSaves(new IDBFactory());
+  const life = newborn();
+  const dead = {
+    ...life,
+    ageInMonths: 1,
+    status: { type: 'dead' as const },
+    chronicle: [...life.chronicle, { type: 'death' as const, ageInMonths: 1 }],
+  };
+  const saved = await store.write(dead, null);
+  const replaced = await store.write(newborn(), saved.current.revision, true);
+  expect(replaced.archivedLife?.status).toBe('completed');
+  expect(replaced.archivedLife?.saved.life.status.type).toBe('dead');
+  store.close();
+});
+
+it('rejects invalid album events and stale album revisions across connections', async () => {
+  const factory = new IDBFactory();
+  const first = await openSaves(factory);
+  const second = await openSaves(factory);
+  const saved = await first.write(newborn(), null);
+  const lifeId = saved.current.lifeId;
+  if (!lifeId) throw new Error('A saved life must have an ID');
+
+  await expect(first.writeAlbum(lifeId, [1], 0)).rejects.toBeInstanceOf(InvalidAlbumSelectionError);
+  const results = await Promise.allSettled([
+    first.writeAlbum(lifeId, [0], 0),
+    second.writeAlbum(lifeId, [], 0),
+  ]);
+  expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+  expect(results.find((result) => result.status === 'rejected')?.reason).toBeInstanceOf(AlbumConflictError);
+  first.close();
+  second.close();
 });
 
 it('counts distinct saved lives and keeps cumulative progress after replacing the current life', async () => {

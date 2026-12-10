@@ -13,12 +13,27 @@ import {
 import type { AchievementProfileRecord } from './achievement-profile';
 import { decodeSave, schemaVersion } from './schema';
 import type { SaveRecord } from './schema';
+import {
+  AlbumConflictError,
+  decodeArchivedLife,
+  decodeLifeAlbum,
+  emptyLifeAlbum,
+  InvalidAlbumSelectionError,
+  InvalidLifeAlbumError,
+  lifeAlbumStore,
+  lifeArchiveStore,
+  lifeArchiveVersion,
+  LifeArchiveNotFoundError,
+} from './life-archive';
+import type { ArchivedLifeRecord, LifeAlbumRecord } from './life-archive';
 
 const storeName = 'lives';
 const saveKey = 'current';
-export const saveDatabaseVersion = 2;
+export const saveDatabaseVersion = 3;
 
-const transactionStores = [storeName, achievementProfileStore, achievementFactsStore] as const;
+const transactionStores = [
+  storeName, achievementProfileStore, achievementFactsStore, lifeArchiveStore, lifeAlbumStore,
+] as const;
 
 export class SaveConflictError extends Error {
   constructor() {
@@ -30,6 +45,8 @@ export interface SaveLoadResult {
   readonly current: SaveRecord | null;
   readonly profile: AchievementProfileRecord;
   readonly facts: readonly AchievementLifeFacts[];
+  readonly archives: readonly ArchivedLifeRecord[];
+  readonly albums: readonly LifeAlbumRecord[];
   readonly newlyUnlocked: readonly Achievement[];
   readonly migrationNotice: boolean;
 }
@@ -38,6 +55,7 @@ export interface SaveWriteResult {
   readonly current: SaveRecord;
   readonly profile: AchievementProfileRecord;
   readonly facts: readonly AchievementLifeFacts[];
+  readonly archivedLife: ArchivedLifeRecord | null;
   readonly newlyUnlocked: readonly Achievement[];
 }
 
@@ -98,13 +116,19 @@ export class SaveStore {
       const currentStore = tx.objectStore(storeName);
       const profileStore = tx.objectStore(achievementProfileStore);
       const factsStore = tx.objectStore(achievementFactsStore);
+      const archiveStore = tx.objectStore(lifeArchiveStore);
+      const albumStore = tx.objectStore(lifeAlbumStore);
       const currentRequest = currentStore.get(saveKey);
       const profileRequest = profileStore.get(achievementProfileKey);
       const factsRequest = factsStore.getAll();
-      let pending = 3;
+      const archivesRequest = archiveStore.getAll();
+      const albumsRequest = albumStore.getAll();
+      let pending = 5;
       let currentRaw: unknown;
       let profileRaw: unknown;
       let factsRaw: unknown[] = [];
+      let archivesRaw: unknown[] = [];
+      let albumsRaw: unknown[] = [];
 
       const finish = () => {
         pending -= 1;
@@ -112,6 +136,9 @@ export class SaveStore {
         done(() => {
           let current = currentRaw === undefined ? null : decodeSave(currentRaw);
           const factMap = decodeFacts(factsRaw);
+          const archives = archivesRaw.map(decodeArchivedLife)
+            .sort((a, b) => b.archivedAt - a.archivedAt);
+          const albums = albumsRaw.map(decodeLifeAlbum);
           if (current) {
             const lifeId = current.lifeId ?? newLifeId();
             if (!current.lifeId) {
@@ -121,6 +148,15 @@ export class SaveStore {
             const fact = mergeLifeFacts(factMap.get(lifeId), achievementLifeFacts(current.life, lifeId));
             factMap.set(fact.lifeId, fact);
             factsStore.put(fact, fact.lifeId);
+          }
+
+          const lifeById = new Map(archives.map(({ lifeId, saved }) => [lifeId, saved.life]));
+          if (current?.lifeId) lifeById.set(current.lifeId, current.life);
+          for (const album of albums) {
+            const life = lifeById.get(album.lifeId);
+            if (!life || album.eventIndexes.some((index) => index >= life.chronicle.length)) {
+              throw new InvalidLifeAlbumError(album);
+            }
           }
 
           const profileMissing = profileRaw === undefined;
@@ -151,6 +187,8 @@ export class SaveStore {
             current,
             profile: reconciled.profile,
             facts: [...factMap.values()],
+            archives,
+            albums,
             newlyUnlocked,
             migrationNotice,
           };
@@ -160,6 +198,8 @@ export class SaveStore {
       currentRequest.onsuccess = () => { currentRaw = currentRequest.result; finish(); };
       profileRequest.onsuccess = () => { profileRaw = profileRequest.result; finish(); };
       factsRequest.onsuccess = () => { factsRaw = factsRequest.result; finish(); };
+      archivesRequest.onsuccess = () => { archivesRaw = archivesRequest.result; finish(); };
+      albumsRequest.onsuccess = () => { albumsRaw = albumsRequest.result; finish(); };
     });
   }
 
@@ -168,6 +208,7 @@ export class SaveStore {
       const currentStore = tx.objectStore(storeName);
       const profileStore = tx.objectStore(achievementProfileStore);
       const factsStore = tx.objectStore(achievementFactsStore);
+      const archiveStore = tx.objectStore(lifeArchiveStore);
       const currentRequest = currentStore.get(saveKey);
       const profileRequest = profileStore.get(achievementProfileKey);
       const factsRequest = factsStore.getAll();
@@ -188,6 +229,7 @@ export class SaveStore {
           const newlyUnlocked: Achievement[] = [];
           let previousLifeId: string | null = null;
           let previousFact: AchievementLifeFacts | null = null;
+          let archivedLife: ArchivedLifeRecord | null = null;
 
           if (previous) {
             previousLifeId = previous.lifeId ?? newLifeId();
@@ -196,6 +238,15 @@ export class SaveStore {
               achievementLifeFacts(previous.life, previousLifeId),
             );
             factMap.set(previousLifeId, previousFact);
+            if (newLife) {
+              archivedLife = {
+                version: lifeArchiveVersion,
+                lifeId: previousLifeId,
+                saved: { ...previous, lifeId: previousLifeId },
+                status: previous.life.status.type === 'dead' ? 'completed' : 'interrupted',
+                archivedAt: Date.now(),
+              };
+            }
           }
 
           if (profileRaw === undefined && previous && previousLifeId) {
@@ -225,6 +276,7 @@ export class SaveStore {
           if (previousFact && previousLifeId && previousLifeId !== lifeId) {
             factsStore.put(previousFact, previousLifeId);
           }
+          if (archivedLife) archiveStore.put(archivedLife, archivedLife.lifeId);
           factsStore.put(fact, fact.lifeId);
           profileStore.put(reconciled.profile, achievementProfileKey);
 
@@ -233,6 +285,7 @@ export class SaveStore {
             current: record,
             profile: reconciled.profile,
             facts: [...factMap.values()],
+            archivedLife,
             newlyUnlocked: orderedAchievements(newlyUnlocked),
           };
         });
@@ -241,6 +294,54 @@ export class SaveStore {
       currentRequest.onsuccess = () => { currentRaw = currentRequest.result; finish(); };
       profileRequest.onsuccess = () => { profileRaw = profileRequest.result; finish(); };
       factsRequest.onsuccess = () => { factsRaw = factsRequest.result; finish(); };
+    });
+  }
+
+  writeAlbum(
+    lifeId: string,
+    eventIndexes: readonly number[],
+    expectedRevision: number,
+  ): Promise<LifeAlbumRecord> {
+    return this.transaction('readwrite', (tx, done) => {
+      const currentRequest = tx.objectStore(storeName).get(saveKey);
+      const archiveRequest = tx.objectStore(lifeArchiveStore).get(lifeId);
+      const albumRequest = tx.objectStore(lifeAlbumStore).get(lifeId);
+      let pending = 3;
+      let currentRaw: unknown;
+      let archiveRaw: unknown;
+      let albumRaw: unknown;
+
+      const finish = () => {
+        pending -= 1;
+        if (pending !== 0) return;
+        done(() => {
+          const current = currentRaw === undefined ? null : decodeSave(currentRaw);
+          const archive = archiveRaw === undefined ? null : decodeArchivedLife(archiveRaw);
+          const life = current?.lifeId === lifeId ? current.life : archive?.saved.life;
+          if (!life) throw new LifeArchiveNotFoundError();
+          if (eventIndexes.some((index) => !Number.isSafeInteger(index)
+            || index < 0 || index >= life.chronicle.length)
+            || new Set(eventIndexes).size !== eventIndexes.length) {
+            throw new InvalidAlbumSelectionError();
+          }
+          const previous = albumRaw === undefined ? emptyLifeAlbum(lifeId) : decodeLifeAlbum(albumRaw);
+          if (previous.lifeId !== lifeId || previous.revision !== expectedRevision) {
+            throw new AlbumConflictError();
+          }
+          const next: LifeAlbumRecord = {
+            version: previous.version,
+            lifeId,
+            revision: previous.revision + 1,
+            eventIndexes: [...eventIndexes],
+          };
+          tx.objectStore(lifeAlbumStore).put(next, lifeId);
+          return next;
+        });
+      };
+
+      currentRequest.onsuccess = () => { currentRaw = currentRequest.result; finish(); };
+      archiveRequest.onsuccess = () => { archiveRaw = archiveRequest.result; finish(); };
+      albumRequest.onsuccess = () => { albumRaw = albumRequest.result; finish(); };
     });
   }
 
@@ -288,6 +389,8 @@ export function openSaves(factory = indexedDB, name = 'billionlifes'): Promise<S
       if (!database.objectStoreNames.contains(storeName)) database.createObjectStore(storeName);
       if (!database.objectStoreNames.contains(achievementProfileStore)) database.createObjectStore(achievementProfileStore);
       if (!database.objectStoreNames.contains(achievementFactsStore)) database.createObjectStore(achievementFactsStore);
+      if (!database.objectStoreNames.contains(lifeArchiveStore)) database.createObjectStore(lifeArchiveStore);
+      if (!database.objectStoreNames.contains(lifeAlbumStore)) database.createObjectStore(lifeAlbumStore);
     };
     request.onerror = () => reject(request.error);
     request.onblocked = () => {
