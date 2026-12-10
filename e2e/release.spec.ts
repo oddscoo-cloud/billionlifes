@@ -41,6 +41,37 @@ test('English-first start, birth flow, save, and reload', async ({ page }) => {
   await expect(page.locator('body')).toContainText('Release test');
 });
 
+test('a replaced life stays in the archive and its album exports as an image', async ({ page }) => {
+  await page.goto('/billionlifes/');
+  await page.getByRole('button', { name: 'Open game' }).click();
+  await page.getByRole('button', { name: 'New life' }).click();
+  await page.getByLabel('Hero name').fill('Archive test');
+  await page.getByRole('button', { name: 'Show starting conditions' }).click();
+  await page.getByRole('button', { name: 'Start life' }).click();
+
+  await page.locator('#menu').click();
+  await page.getByRole('button', { name: 'New life' }).click();
+  await page.locator('#replace-confirmation').check();
+  await page.getByLabel('Hero name').fill('Replacement');
+  await page.getByRole('button', { name: 'Show starting conditions' }).click();
+  await page.getByRole('button', { name: 'Start life' }).click();
+
+  await page.locator('#menu').click();
+  await page.getByRole('button', { name: 'My lives' }).click();
+  await expect(page.getByRole('button', { name: /Replacement/ })).toContainText('In progress');
+  const archivedLife = page.getByRole('button', { name: /Archive test/ });
+  await expect(archivedLife).toContainText('Interrupted by a new life');
+  await archivedLife.click();
+  await page.getByText('Choose a moment from the chronicle').click();
+  await page.getByRole('button', { name: 'Add moment' }).click();
+  await expect(page.locator('.album-moment')).toHaveCount(1);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download album as image' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('Archive test-album.png');
+});
+
 test('all dialogs display English copy', async ({ page }) => {
   await page.goto('/billionlifes/');
   await page.getByRole('button', { name: 'Open game' }).click();

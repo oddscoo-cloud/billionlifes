@@ -8,6 +8,7 @@ import type { LifeSnapshot } from './sim/life';
 import { advanceAuto, startLife } from './sim/life';
 import { InvalidSaveError } from './storage/schema';
 import { openSaves, SaveConflictError } from './storage/saves';
+import { InvalidLifeAlbumError, InvalidLifeArchiveError } from './storage/life-archive';
 import { LifeSession } from './storage/session';
 import type { AchievementCollectionItem } from './storage/session';
 import { button, el, panel } from './ui/elements';
@@ -16,6 +17,7 @@ import { play } from './ui/play';
 import { birthScreen, startScreen } from './ui/start';
 import { summary } from './ui/summary';
 import { achievementCollection } from './ui/achievement-collection';
+import { lifeArchive } from './ui/life-archive';
 import './ui/styles.css';
 import { getLanguage, languages, setLanguage, translate, tr } from './ui/i18n';
 import type { Achievement, AchievementRarity } from './sim/achievements';
@@ -110,16 +112,26 @@ export async function initialize(): Promise<void> {
     if (state.migrationNotice) showAchievementMigrationToast();
     else enqueueAchievementToasts(state.newlyUnlocked);
   } catch (error) {
-    const damaged = error instanceof InvalidSaveError;
-    const description = damaged ? {
-      corrupt: tr('Сохранение повреждено.'),
-      version: tr('Эта версия игры не может открыть сохранение. Попробуйте версию игры, создавшую его.'),
-      data: tr('Сохранение использует другой набор демографических данных.'),
-    }[error.reason] : tr('Хранилище браузера недоступно. Проверьте настройки браузера и повторите попытку.');
+    let damagedSave: InvalidSaveError | null = null;
+    let description: string;
+    if (error instanceof InvalidLifeArchiveError) {
+      description = tr('Архив жизней повреждён. Обратитесь в поддержку перед очисткой данных браузера.');
+    } else if (error instanceof InvalidLifeAlbumError) {
+      description = tr('Альбом жизни повреждён. Обратитесь в поддержку перед очисткой данных браузера.');
+    } else if (error instanceof InvalidSaveError) {
+      damagedSave = error;
+      description = {
+        corrupt: tr('Сохранение повреждено.'),
+        version: tr('Эта версия игры не может открыть сохранение. Попробуйте версию игры, создавшую его.'),
+        data: tr('Сохранение использует другой набор демографических данных.'),
+      }[error.reason];
+    } else {
+      description = tr('Хранилище браузера недоступно. Проверьте настройки браузера и повторите попытку.');
+    }
     const actions = el('div', 'turns', button(tr('Повторить загрузку'), () => location.reload(), 'primary'));
-    if (damaged) actions.append(button(tr('Скачать копию сохранения'), () => {
+    if (damagedSave) actions.append(button(tr('Скачать копию сохранения'), () => {
       const seen = new WeakSet<object>();
-      const json = JSON.stringify(error.raw, (_key, value: unknown) => {
+      const json = JSON.stringify(damagedSave.raw, (_key, value: unknown) => {
         if (typeof value === 'bigint') return String(value);
         if (value && typeof value === 'object') {
           if (seen.has(value)) return tr('[Повторная ссылка]');
@@ -139,7 +151,7 @@ export async function initialize(): Promise<void> {
 }
 
 function mount(session: LifeSession): void {
-  let screen: 'home' | 'birth' | 'play' | 'diary' | 'achievements' = 'home';
+  let screen: 'home' | 'birth' | 'play' | 'diary' | 'achievements' | 'archive' = 'home';
   let selected: ActionOption | null = null;
   let previewButton = '';
   let limit = 50;
@@ -258,6 +270,13 @@ function mount(session: LifeSession): void {
     } else if (screen === 'achievements') {
       const items: readonly AchievementCollectionItem[] = session.achievementCollection();
       app.replaceChildren(achievementCollection(items, () => setScreen('home')));
+    } else if (screen === 'archive') {
+      app.replaceChildren(lifeArchive({
+        entries: () => session.archiveEntries(),
+        close: () => setScreen('home'),
+        continueLife: () => setScreen('play'),
+        saveAlbum: (lifeId, eventIndexes) => session.saveAlbum(lifeId, eventIndexes),
+      }));
     } else if (screen === 'play' && life) {
       const mobilePanel = quiet && app.querySelector<HTMLElement>('.dashboard-grid')?.dataset.mobilePanel;
       const panels = ['.workspace', '.timeline', '.indicators'];
@@ -278,7 +297,8 @@ function mount(session: LifeSession): void {
       for (const [index, top] of scroll.entries()) app.querySelector(panels[index]!)?.scrollTo(0, top);
     } else {
       app.replaceChildren(startScreen(life, () => setScreen('play'), () => setScreen('birth', 'birth-name'),
-        () => setScreen('achievements', 'achievement-collection-title')));
+        () => setScreen('achievements', 'achievement-collection-title'),
+        () => setScreen('archive', 'screen-title')));
     }
     if (focus) (document.getElementById(focus) ?? document.getElementById('screen-title'))?.focus({ preventScroll: quiet });
   }

@@ -58,7 +58,11 @@ function randomnessGuide(): HTMLDialogElement {
 }
 
 export function startScreen(
-  life: LifeSnapshot | null, resume: () => void, birth: () => void, collection: () => void,
+  life: LifeSnapshot | null,
+  resume: () => void,
+  birth: () => void,
+  collection: () => void,
+  archive: () => void,
 ): HTMLElement {
   const title = heading(translate('home-title', 'Целая жизнь впереди'));
   const guide = randomnessGuide();
@@ -87,6 +91,7 @@ export function startScreen(
     resume, 'primary', 'resume'));
   actions.append(button(translate('new-life', 'Новая жизнь'), birth, life ? 'secondary' : 'primary', 'new-life'));
   actions.append(button(tr('Коллекция достижений'), collection, 'quiet', 'open-achievement-collection'));
+  actions.append(button(tr('Мои жизни'), archive, 'quiet', 'open-life-archive'));
 
   const actionCard = el('aside', 'home-action-card',
     el('p', 'home-card-kicker', tr('Продолжение')),

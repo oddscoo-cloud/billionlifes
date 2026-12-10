@@ -547,6 +547,30 @@ button.guide-entry:hover { background: #9acfbb12; }
 }
 @media (max-width: 37rem) { .achievement-grid { grid-template-columns: minmax(0, 1fr); } }
 
+.life-archive { max-width: 72rem; }
+.archive-list, .archive-event-options, .album-moments { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.archive-entry {
+  display: grid; gap: .3rem; width: 100%; padding: .8rem; border: 1px solid var(--line);
+  border-radius: .75rem; background: #171b1d; color: inherit; text-align: left;
+}
+.archive-entry:hover { border-color: var(--accent); }
+.archive-entry > span:not(:first-child) { color: var(--muted); font-size: .85rem; }
+.archive-entry-status { color: var(--accent) !important; }
+.archive-event-picker { border-top: 1px solid var(--line); padding-top: .75rem; }
+.archive-event-picker summary { cursor: pointer; color: var(--accent); }
+.archive-event-options { max-height: 28rem; overflow: auto; margin-top: .75rem; }
+.archive-event-options li, .album-moment {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem; align-items: center;
+  padding: .55rem; border: 1px solid var(--line); border-radius: .65rem; background: #171b1d;
+}
+.archive-event-options li > span:nth-child(2) { min-width: 0; }
+.album-moment-controls { display: flex; flex-wrap: wrap; gap: .25rem; }
+.album-moment-controls button { min-height: 2rem; padding: .25rem .45rem; }
+@media (max-width: 37rem) {
+  .archive-event-options li, .album-moment { grid-template-columns: minmax(0, 1fr); }
+  .album-moment-controls { justify-content: flex-start; }
+}
+
 .lesson-dialog {
   width: min(38rem, calc(100% - 1.5rem));
   max-height: calc(100dvh - 1.5rem);
