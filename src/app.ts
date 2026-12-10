@@ -19,7 +19,7 @@ import { summary } from './ui/summary';
 import { achievementCollection } from './ui/achievement-collection';
 import { lifeArchive } from './ui/life-archive';
 import './ui/styles.css';
-import { getLanguage, languages, setLanguage, translate, tr } from './ui/i18n';
+import { tr } from './ui/i18n';
 import type { Achievement, AchievementRarity } from './sim/achievements';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -89,19 +89,6 @@ function showAchievementMigrationToast(): void {
 }
 
 const masthead = document.querySelector<HTMLElement>('.masthead');
-if (masthead) {
-  const controls = masthead.querySelector('.masthead-controls') ?? el('div', 'masthead-controls');
-  const language = el('select', 'language-select');
-  language.setAttribute('aria-label', tr('Язык игры'));
-  language.append(...languages.map(([code, label]) => new Option(label, code)));
-  language.value = getLanguage();
-  language.addEventListener('change', () => {
-    setLanguage(language.value as (typeof languages)[number][0]);
-    location.reload();
-  });
-  controls.prepend(language);
-  if (!controls.parentElement) masthead.append(controls);
-}
 
 export async function initialize(): Promise<void> {
   try {

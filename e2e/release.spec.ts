@@ -1,16 +1,21 @@
 import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }, testInfo) => {
+  if (testInfo.title.includes('winter decorations')) return;
+  await page.addInitScript(() => localStorage.setItem('beyond-birth-winter-decorations-disabled', 'true'));
+});
+
 test('English-first start, birth flow, save, and reload', async ({ page }) => {
   await page.goto('/billionlifes/');
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'A whole life ahead' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open game' })).toBeVisible();
-  await expect(page.locator('.site-notes')).toContainText('United Nations DESA');
-  await expect(page.locator('.site-notes')).toContainText('medical advice');
+  await expect(page.locator('details.site-notes')).toContainText('United Nations DESA');
+  await expect(page.locator('details.site-notes')).toContainText('medical advice');
 
-  const visibleCopy = await page.locator('body').innerText();
+  const visibleCopy = (await page.locator('body').innerText()).replaceAll('Русский', '');
   expect(visibleCopy).not.toMatch(/[А-Яа-яЁё]/);
 
   const feedback = page.getByRole('button', { name: 'Feedback' });
@@ -75,6 +80,13 @@ test('a replaced life stays in the archive and its album exports as an image', a
 test('winter decorations follow the season and persist the opt-out setting', async ({ page }) => {
   await page.clock.install({ time: new Date(2025, 11, 1, 12) });
   await page.goto('/billionlifes/');
+  const language = page.locator('.language-select');
+  await expect(language).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How to play' })).toBeVisible();
+  await language.selectOption('ru');
+  await expect(page.getByRole('heading', { name: 'Как играть' })).toBeVisible();
+  await language.selectOption('en');
+
   await expect(page.locator('body')).toHaveClass(/winter-theme/);
   const toggle = page.getByRole('button', { name: 'Turn winter decorations off' });
   await expect(toggle).toBeEnabled();
@@ -94,6 +106,32 @@ test('winter decorations follow the season and persist the opt-out setting', asy
   const animation = await page.locator('.masthead').evaluate((element) =>
     getComputedStyle(element, '::before').animationName);
   expect(animation).toBe('none');
+  const snowAnimation = await page.locator('body').evaluate((element) =>
+    ({
+      symbol: getComputedStyle(element, '::before').content,
+      animation: getComputedStyle(element, '::before').animationName,
+    }));
+  expect(snowAnimation.symbol).toContain('❄');
+  expect(snowAnimation.animation).toBe('none');
+  await page.getByRole('button', { name: 'Open game' }).click();
+  const tree = await page.locator('.home-dashboard').evaluate((element) =>
+    getComputedStyle(element, '::before').clipPath);
+  expect(tree).toContain('polygon');
+  const candy = await page.locator('.home-action-card').evaluate((element) =>
+    getComputedStyle(element, '::after').backgroundImage);
+  expect(candy).toContain('repeating-linear-gradient');
+});
+
+test('achievement and archive labels are translated in English', async ({ page }) => {
+  await page.goto('/billionlifes/');
+  await page.getByRole('button', { name: 'Open game' }).click();
+
+  await page.getByRole('button', { name: 'Achievement collection' }).click();
+  await expect(page.getByRole('heading', { name: 'Achievement collection' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+
+  await page.getByRole('button', { name: 'My lives' }).click();
+  await expect(page.getByRole('heading', { name: 'Archived lives' })).toBeVisible();
 });
 
 test('all dialogs display English copy', async ({ page }) => {

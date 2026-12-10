@@ -1,7 +1,7 @@
 import './ui/styles.css';
 import { button, el, heading } from './ui/elements';
 import { feedbackDialog } from './ui/feedback-dialog';
-import { getLanguage, setLanguage, translate, tr } from './ui/i18n';
+import { getLanguage, languages, setLanguage, translate, tr } from './ui/i18n';
 import { initializeWinterTheme, setWinterThemeEnabled, winterThemeState } from './ui/winter-theme';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -18,6 +18,18 @@ if (!initialWinterTheme.storageAvailable) {
 const masthead = document.querySelector<HTMLElement>('.masthead');
 if (masthead) {
   const controls = masthead.querySelector('.masthead-controls') ?? el('div', 'masthead-controls');
+  const language = el('select', 'language-select');
+  language.setAttribute('aria-label', tr('Язык игры'));
+  language.append(...languages.map(([code, label]) => new Option(label, code)));
+  language.value = getLanguage();
+  language.addEventListener('change', () => {
+    const selected = languages.find(([code]) => code === language.value)?.[0];
+    if (!selected) throw new Error(`Unsupported language selection: ${language.value}`);
+    setLanguage(selected);
+    location.reload();
+  });
+  controls.prepend(language);
+
   const winterToggle = button('', () => {
     try {
       setWinterThemeEnabled(!winterThemeState().enabled);
@@ -80,6 +92,16 @@ if (import.meta.env.MODE !== 'crazygames') {
     'Сообщение обратной связи не отправляется автоматически. Если вы отправите подготовленное письмо, в нём будут адрес страницы и сведения о браузере.')));
 }
 app.after(releaseInfo);
+
+const howToPlay = el('section', 'site-notes how-to-play',
+  el('h2', '', tr('Как играть')),
+  el('ol', '',
+    el('li', '', tr('Создайте героя и начните новую жизнь. Можно продолжить сохранённую или открыть итог уже завершённой жизни.')),
+    el('li', '', tr('Продвигайте время ход за ходом или включите автоход. На важных событиях игра остановится и предложит выбор.')),
+    el('li', '', tr('Следите за хроникой, самочувствием, отношениями, учёбой и работой: решения меняют дальнейшие возможности, но не отменяют случайность.')),
+    el('li', '', tr('Прогресс сохраняется в этом браузере. Коллекция достижений показывает открытия, а архив — прошлые жизни и их альбомы.')),
+    el('li', '', tr('После смерти героя откройте итог жизни, чтобы просмотреть его путь. Затем можно начать новую историю.'))));
+releaseInfo.after(howToPlay);
 
 function showLanding(): void {
   const openGame = button(translate('open-game', 'Открыть игру'), () => void startGame(), 'primary', 'open-game');
