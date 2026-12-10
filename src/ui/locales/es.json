@@ -1231,5 +1231,10 @@
   "Альбом жизни повреждён. Обратитесь в поддержку перед очисткой данных браузера.": "El álbum de vida está dañado. Contacta con soporte antes de borrar los datos del navegador.",
   "Показать ещё": "Mostrar más",
   "Разрешены две кризисные ситуации, либо разрешена одна и в хронике зафиксирована потеря родителя, брата или сестры.": "Resolvió dos crisis, o una crisis y registró en la crónica la pérdida de un progenitor o hermano.",
-  "Начат жизненный проект либо в хронике зафиксировано действие наставничества.": "Inició un proyecto de vida o registró una acción de mentoría en la crónica."
+  "Начат жизненный проект либо в хронике зафиксировано действие наставничества.": "Inició un proyecto de vida o registró una acción de mentoría en la crónica.",
+  "Зимний декор включается с декабря по февраль.": "La decoración de invierno es estacional (de diciembre a febrero).",
+  "Отключить зимнее оформление": "Desactivar la decoración de invierno",
+  "Включить зимнее оформление": "Activar la decoración de invierno",
+  "Не удалось сохранить настройку зимнего оформления.": "No se pudo guardar la preferencia de decoración invernal.",
+  "Не удалось прочитать настройку зимнего оформления.": "No se pudo leer la preferencia de decoración invernal."
 }

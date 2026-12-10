@@ -1,10 +1,45 @@
 import './ui/styles.css';
 import { button, el, heading } from './ui/elements';
 import { feedbackDialog } from './ui/feedback-dialog';
-import { getLanguage, setLanguage, translate } from './ui/i18n';
+import { getLanguage, setLanguage, translate, tr } from './ui/i18n';
+import { initializeWinterTheme, setWinterThemeEnabled, winterThemeState } from './ui/winter-theme';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 setLanguage(getLanguage());
+
+const winterNotice = el('p', 'notice');
+winterNotice.setAttribute('role', 'status');
+app.before(winterNotice);
+const initialWinterTheme = initializeWinterTheme();
+if (!initialWinterTheme.storageAvailable) {
+  winterNotice.textContent = tr('Не удалось прочитать настройку зимнего оформления.');
+}
+
+const masthead = document.querySelector<HTMLElement>('.masthead');
+if (masthead) {
+  const controls = masthead.querySelector('.masthead-controls') ?? el('div', 'masthead-controls');
+  const winterToggle = button('', () => {
+    try {
+      setWinterThemeEnabled(!winterThemeState().enabled);
+      winterNotice.replaceChildren();
+      updateWinterToggle();
+    } catch (error) {
+      console.error('Could not update the winter decoration preference.', error);
+      winterNotice.textContent = tr('Не удалось сохранить настройку зимнего оформления.');
+    }
+  }, 'winter-theme-toggle', 'winter-theme-toggle');
+  function updateWinterToggle(): void {
+    const state = winterThemeState();
+    winterToggle.textContent = !state.inSeason
+      ? tr('Зимний декор включается с декабря по февраль.')
+      : tr(state.enabled ? 'Отключить зимнее оформление' : 'Включить зимнее оформление');
+    winterToggle.disabled = !state.inSeason;
+    winterToggle.setAttribute('aria-pressed', String(state.enabled));
+  }
+  updateWinterToggle();
+  controls.append(winterToggle);
+  if (!controls.parentElement) masthead.append(controls);
+}
 
 function externalLink(label: string, href: string): HTMLAnchorElement {
   const link = el('a', '', label);
@@ -33,12 +68,12 @@ const releaseInfo = el('details', 'site-notes',
   el('p', '', translate('release-saves',
     'Сохранения остаются в этом браузере и не синхронизируются с другими устройствами. Очистка данных сайта удалит их.')));
 if (import.meta.env.MODE !== 'crazygames') {
-  const masthead = document.querySelector<HTMLElement>('.masthead');
   if (masthead) {
     const feedback = feedbackDialog();
     const openFeedback = button(translate('feedback', 'Предложить или сообщить'),
       () => feedback.showModal(), 'feedback-entry', 'open-feedback');
-    masthead.append(el('div', 'masthead-controls', openFeedback), feedback);
+    masthead.querySelector('.masthead-controls')?.append(openFeedback);
+    masthead.append(feedback);
   }
 
   releaseInfo.append(el('p', '', translate('release-feedback',

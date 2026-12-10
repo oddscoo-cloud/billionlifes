@@ -72,6 +72,30 @@ test('a replaced life stays in the archive and its album exports as an image', a
   expect(download.suggestedFilename()).toBe('Archive test-album.png');
 });
 
+test('winter decorations follow the season and persist the opt-out setting', async ({ page }) => {
+  await page.clock.install({ time: new Date(2025, 11, 1, 12) });
+  await page.goto('/billionlifes/');
+  await expect(page.locator('body')).toHaveClass(/winter-theme/);
+  const toggle = page.getByRole('button', { name: 'Turn winter decorations off' });
+  await expect(toggle).toBeEnabled();
+
+  await toggle.click();
+  await expect(page.locator('body')).not.toHaveClass(/winter-theme/);
+  await expect(page.getByRole('button', { name: 'Turn winter decorations on' })).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => page.evaluate(() =>
+    localStorage.getItem('beyond-birth-winter-decorations-disabled'))).toBe('true');
+
+  await page.reload();
+  await expect(page.locator('body')).not.toHaveClass(/winter-theme/);
+  await page.getByRole('button', { name: 'Turn winter decorations on' }).click();
+  await expect(page.locator('body')).toHaveClass(/winter-theme/);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const animation = await page.locator('.masthead').evaluate((element) =>
+    getComputedStyle(element, '::before').animationName);
+  expect(animation).toBe('none');
+});
+
 test('all dialogs display English copy', async ({ page }) => {
   await page.goto('/billionlifes/');
   await page.getByRole('button', { name: 'Open game' }).click();
