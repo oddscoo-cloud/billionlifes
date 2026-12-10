@@ -75,7 +75,7 @@ SDK и рекламу следует рассматривать отдельно
    ```
 
 3. В настройках репозитория откройте **Settings → Pages** и в поле **Source** выберите **GitHub Actions**.
-4. Файл `.github/workflows/pages.yml` проверяет pull request и публикует папку `dist/` после отправки в `main`. После первого запуска ссылка будет иметь вид:
+4. Файл `.github/workflows/pages.yml` проверяет pull request и публикует папку `dist/` после отправки в `main`. Для повторной публикации без нового коммита запустите workflow вручную на ветке `main` через **Actions → Publish Billionlifes → Run workflow**. После первого запуска ссылка будет иметь вид:
 
 `https://<ваш-логин>.github.io/billionlifes/`
 
