@@ -4,7 +4,7 @@ import type { LifeSnapshot } from './life';
 export type AchievementRarity = 'common' | 'rare' | 'legendary';
 export type AchievementScope = 'profile' | 'life' | 'cumulative';
 
-export interface AchievementDefinition {
+interface AchievementDefinitionShape {
   readonly id: string;
   readonly title: string;
   readonly description: string;
@@ -33,26 +33,33 @@ export const achievementCatalog = [
   { id: 'five-adult-lives', title: 'Пять взрослых историй', description: 'Пять разных героев достигли 18 лет.', rarity: 'legendary', scope: 'cumulative' },
   { id: 'three-knowledge-paths', title: 'Три пути к знаниям', description: 'Три разных героя получили высшее образование.', rarity: 'rare', scope: 'cumulative' },
   { id: 'five-stories-of-trust', title: 'Пять историй доверия', description: 'Пять разных героев достигли доверия 80 хотя бы с одним близким.', rarity: 'legendary', scope: 'cumulative' },
-] as const satisfies readonly AchievementDefinition[];
+] as const satisfies readonly AchievementDefinitionShape[];
 
-export type AchievementId = (typeof achievementCatalog)[number]['id'];
-export type LifeAchievementId = Extract<(typeof achievementCatalog)[number], { scope: 'life' }>['id'];
-export type CumulativeAchievementId = Extract<(typeof achievementCatalog)[number], { scope: 'cumulative' }>['id'];
+export type AchievementDefinition = (typeof achievementCatalog)[number];
+export type AchievementId = AchievementDefinition['id'];
+export type LifeAchievementId = Extract<AchievementDefinition, { scope: 'life' }>['id'];
+export type CumulativeAchievementId = Extract<AchievementDefinition, { scope: 'cumulative' }>['id'];
 
-export interface Achievement extends AchievementDefinition {
+export type Achievement = AchievementDefinition & {
   readonly unlocked: boolean;
   readonly progress?: {
     readonly current: number;
     readonly target: number;
   };
-}
+};
+export type LifeAchievement = Extract<AchievementDefinition, { scope: 'life' }> & {
+  readonly unlocked: boolean;
+};
 
 export interface AchievementLifeFacts {
   readonly lifeId: string;
+  readonly lifeName: string;
+  readonly ageInMonths: number;
   readonly birthCountry: CountryCode;
   readonly reachedAdult: boolean;
   readonly higherEducation: boolean;
   readonly trustedRelationship: boolean;
+  readonly lifeAchievements: readonly LifeAchievementId[];
 }
 
 function isLifeAchievementUnlocked(id: LifeAchievementId, life: LifeSnapshot): boolean {
@@ -65,7 +72,7 @@ function isLifeAchievementUnlocked(id: LifeAchievementId, life: LifeSnapshot): b
   switch (id) {
     case 'first-decision': return childhoodChoice !== undefined;
     case 'family-reading': return childhoodChoice?.choice === 'read-with-caregiver';
-    case 'childhood-friend': return childhoodChoice?.choice === 'play-with-peers';
+    case 'childhood-friend': return life.relationships.some((person) => person.id === 'friend');
     case 'grown': return life.ageInMonths >= 18 * 12;
     case 'educated': return life.development.education === 'higher';
     case 'career': return life.development.employment === 'specialist' && life.development.career !== null;
@@ -80,20 +87,32 @@ function isLifeAchievementUnlocked(id: LifeAchievementId, life: LifeSnapshot): b
   }
 }
 
-export function achievements(life: LifeSnapshot): readonly Achievement[] {
+export function achievements(
+  life: LifeSnapshot,
+  recordedAchievements: readonly LifeAchievementId[] = [],
+): readonly LifeAchievement[] {
+  const recorded = new Set(recordedAchievements);
   return achievementCatalog.flatMap((definition) => {
     if (definition.scope !== 'life') return [];
-    return [{ ...definition, unlocked: isLifeAchievementUnlocked(definition.id, life) }];
+    return [{
+      ...definition,
+      unlocked: recorded.has(definition.id) || isLifeAchievementUnlocked(definition.id, life),
+    }];
   });
 }
 
 export function achievementLifeFacts(life: LifeSnapshot, lifeId: string): AchievementLifeFacts {
   return {
     lifeId,
+    lifeName: life.birth.name,
+    ageInMonths: life.ageInMonths,
     birthCountry: life.birth.countryOfBirth,
     reachedAdult: life.ageInMonths >= 18 * 12,
     higherEducation: life.development.education === 'higher',
     trustedRelationship: life.relationships.some((person) => person.trust >= 80),
+    lifeAchievements: achievements(life)
+      .filter((achievement) => achievement.unlocked)
+      .map((achievement) => achievement.id),
   };
 }
 

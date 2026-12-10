@@ -29,6 +29,9 @@ it('uses the saved childhood choice to award the matching life achievements', ()
   expect(playById['first-decision']).toBe(true);
   expect(playById['family-reading']).toBe(false);
   expect(playById['childhood-friend']).toBe(true);
+
+  const missingFriend = { ...resolveChildhoodChoice(childhood, 'play-with-peers'), relationships: childhood.relationships };
+  expect(achievements(missingFriend).find(({ id }) => id === 'childhood-friend')?.unlocked).toBe(false);
 });
 
 it('requires distinct life IDs for cumulative counts and distinct countries for country achievements', () => {
