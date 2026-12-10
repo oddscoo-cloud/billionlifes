@@ -1236,5 +1236,15 @@
   "Отключить зимнее оформление": "Desactivar la decoración de invierno",
   "Включить зимнее оформление": "Activar la decoración de invierno",
   "Не удалось сохранить настройку зимнего оформления.": "No se pudo guardar la preferencia de decoración invernal.",
-  "Не удалось прочитать настройку зимнего оформления.": "No se pudo leer la preferencia de decoración invernal."
+  "Не удалось прочитать настройку зимнего оформления.": "No se pudo leer la preferencia de decoración invernal.",
+  "Коллекция достижений": "Colección de logros",
+  "Сохранённые жизни": "Vidas archivadas",
+  "В этой жизни ни одно достижение пока не открыто.": "Aún no se ha desbloqueado ningún logro en esta vida.",
+  "Альбом": "Álbum",
+  "Как играть": "Cómo jugar",
+  "Создайте героя и начните новую жизнь. Можно продолжить сохранённую или открыть итог уже завершённой жизни.": "Crea un personaje y comienza una nueva vida. Puedes continuar una vida guardada o abrir el resumen de una vida terminada.",
+  "Продвигайте время ход за ходом или включите автоход. На важных событиях игра остановится и предложит выбор.": "Avanza turno a turno o activa el avance automático. En los eventos importantes, el juego se detendrá para pedirte que elijas.",
+  "Следите за хроникой, самочувствием, отношениями, учёбой и работой: решения меняют дальнейшие возможности, но не отменяют случайность.": "Sigue la crónica, el bienestar, las relaciones, los estudios y el trabajo: tus decisiones cambian las oportunidades futuras, pero el azar sigue presente.",
+  "Прогресс сохраняется в этом браузере. Коллекция достижений показывает открытия, а архив — прошлые жизни и их альбомы.": "El progreso se guarda en este navegador. La colección muestra los logros desbloqueados y el archivo conserva vidas anteriores y sus álbumes.",
+  "После смерти героя откройте итог жизни, чтобы просмотреть его путь. Затем можно начать новую историю.": "Cuando muera el personaje, abre el resumen de vida para repasar su historia. Después puedes empezar una nueva."
 }

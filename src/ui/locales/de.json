@@ -1236,5 +1236,15 @@
   "Отключить зимнее оформление": "Winterdekoration ausschalten",
   "Включить зимнее оформление": "Winterdekoration einschalten",
   "Не удалось сохранить настройку зимнего оформления.": "Die Einstellung für die Winterdekoration konnte nicht gespeichert werden.",
-  "Не удалось прочитать настройку зимнего оформления.": "Die Einstellung für die Winterdekoration konnte nicht gelesen werden."
+  "Не удалось прочитать настройку зимнего оформления.": "Die Einstellung für die Winterdekoration konnte nicht gelesen werden.",
+  "Коллекция достижений": "Erfolgssammlung",
+  "Сохранённые жизни": "Gespeicherte Leben",
+  "В этой жизни ни одно достижение пока не открыто.": "In diesem Leben wurde noch kein Erfolg freigeschaltet.",
+  "Альбом": "Album",
+  "Как играть": "So wird gespielt",
+  "Создайте героя и начните новую жизнь. Можно продолжить сохранённую или открыть итог уже завершённой жизни.": "Erstelle eine Figur und beginne ein neues Leben. Du kannst ein gespeichertes Leben fortsetzen oder die Zusammenfassung eines abgeschlossenen Lebens öffnen.",
+  "Продвигайте время ход за ходом или включите автоход. На важных событиях игра остановится и предложит выбор.": "Lass die Zeit Zug für Zug vergehen oder aktiviere den Autoplay. Bei wichtigen Ereignissen hält das Spiel an und bittet dich um eine Entscheidung.",
+  "Следите за хроникой, самочувствием, отношениями, учёбой и работой: решения меняют дальнейшие возможности, но не отменяют случайность.": "Behalte Chronik, Wohlbefinden, Beziehungen, Bildung und Arbeit im Blick: Entscheidungen verändern spätere Möglichkeiten, aber der Zufall bleibt Teil des Spiels.",
+  "Прогресс сохраняется в этом браузере. Коллекция достижений показывает открытия, а архив — прошлые жизни и их альбомы.": "Der Fortschritt wird in diesem Browser gespeichert. Die Erfolgssammlung zeigt freigeschaltete Erfolge, das Archiv frühere Leben und ihre Alben.",
+  "После смерти героя откройте итог жизни, чтобы просмотреть его путь. Затем можно начать новую историю.": "Öffne nach dem Tod der Figur die Lebenszusammenfassung, um ihren Weg anzusehen. Danach kannst du eine neue Geschichte beginnen."
 }
