@@ -8,6 +8,7 @@ import { ageLabel, countryLabel, careerLabels, educationLabels, employmentLabels
 import { characterPanel, chronicle, indicatorPanel, metric } from './play';
 import { alternateLives } from '../sim/alternate-lives';
 import { achievements } from '../sim/achievements';
+import type { LifeAchievementId } from '../sim/achievements';
 
 function countriesLivedIn(life: LifeSnapshot): readonly string[] {
   const countries = new Set<CountryCode>([life.birth.countryOfBirth]);
@@ -54,16 +55,21 @@ function lifeLesson(life: LifeSnapshot): { title: string; text: string } {
   };
 }
 
-function lessonDialog(life: LifeSnapshot, navigation: SummaryNavigation): HTMLDialogElement {
+function lessonDialog(
+  life: LifeSnapshot,
+  navigation: SummaryNavigation,
+  recordedAchievements: readonly LifeAchievementId[],
+): HTMLDialogElement {
   const lesson = lifeLesson(life);
   const title = el('h2', '', lesson.title);
   title.id = 'life-lesson-title';
-  const unlocked = achievements(life).filter((item) => item.unlocked).length;
+  const lifeAchievements = achievements(life, recordedAchievements);
+  const unlocked = lifeAchievements.filter((item) => item.unlocked).length;
   const dialog = el('dialog', 'lesson-dialog',
     el('p', 'eyebrow', tr('Урок жизни')),
     title,
     el('p', '', lesson.text),
-    facts([[tr('Открытые достижения'), tr`${unlocked} из ${achievements(life).length}`],
+    facts([[tr('Открытые достижения'), tr`${unlocked} из ${lifeAchievements.length}`],
       [tr('Ключевые решения'), life.chronicle.filter((event) => event.type === 'turning-choice').length]]),
     el('div', 'turns',
       button(tr('Закрыть'), () => dialog.close(), 'quiet'),
@@ -73,8 +79,13 @@ function lessonDialog(life: LifeSnapshot, navigation: SummaryNavigation): HTMLDi
   return dialog;
 }
 
-export function summary(life: LifeSnapshot, limit: number, navigation: SummaryNavigation): HTMLElement {
-  const lesson = lessonDialog(life, navigation);
+export function summary(
+  life: LifeSnapshot,
+  limit: number,
+  navigation: SummaryNavigation,
+  recordedAchievements: readonly LifeAchievementId[] = [],
+): HTMLElement {
+  const lesson = lessonDialog(life, navigation, recordedAchievements);
   const profile = el('section', 'profile', el('div', '',
     el('div', 'eyebrow', tr('Итог жизни')), heading(life.birth.name),
     el('p', 'location', ageLabel(life.ageInMonths))),
@@ -103,7 +114,7 @@ export function summary(life: LifeSnapshot, limit: number, navigation: SummaryNa
         el('strong', '', tr(version.title)), el('p', '', tr(version.description)),
         el('span', 'helper', tr`Основано на: ${tr(version.basis)}.`)))))
     : null;
-  const lifeAchievements = achievements(life);
+  const lifeAchievements = achievements(life, recordedAchievements);
   const unlockedAchievements = lifeAchievements.filter((item) => item.unlocked);
   const achievementCards = unlockedAchievements.length
     ? unlockedAchievements.map((item) =>

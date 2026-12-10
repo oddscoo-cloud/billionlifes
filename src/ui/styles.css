@@ -504,6 +504,47 @@ button.guide-entry:hover { background: #9acfbb12; }
 .achievement-unlocked { border-color: #5d806f; }
 .achievement-locked { opacity: .58; }
 .achievement-mark { color: var(--accent); font-size: 1.35rem; line-height: 1; }
+.achievement-collection { max-width: 72rem; }
+.achievement-collection .panel { display: grid; gap: .85rem; }
+.achievement-filter { width: min(100%, 20rem); }
+.achievement-card-content { display: grid; gap: .35rem; min-width: 0; }
+.achievement-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .2rem; }
+.achievement-rarity, .achievement-scope, .achievement-progress, .achievement-first-unlock {
+  display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px;
+  padding: .1rem .45rem; color: var(--muted); font-size: .75rem;
+}
+.rarity-common.achievement-mark, .rarity-common.achievement-rarity { color: #9acfbb; border-color: #5d806f; }
+.rarity-rare.achievement-mark, .rarity-rare.achievement-rarity { color: #b6a7ff; border-color: #6554a7; }
+.rarity-legendary.achievement-mark, .rarity-legendary.achievement-rarity { color: #f0c66f; border-color: #99772e; }
+.achievement-toasts {
+  position: fixed; z-index: 1000; top: max(.75rem, env(safe-area-inset-top));
+  left: 50%; width: min(22.5rem, calc(100vw - 1.25rem)); transform: translateX(-50%); pointer-events: none;
+}
+.achievement-toast {
+  display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .65rem; align-items: center;
+  padding: .75rem .9rem; border: 1px solid var(--line); border-radius: .85rem;
+  background: #202827; box-shadow: 0 .75rem 2rem #0008; animation: achievement-toast-in .35s ease-out,
+    achievement-toast-fade var(--toast-duration, 3s) ease-in forwards;
+}
+.achievement-toast.rarity-common { border-inline-start: .25rem solid #9acfbb; }
+.achievement-toast.rarity-rare { border-inline-start: .25rem solid #a99aff; background: #211f32; }
+.achievement-toast.rarity-legendary { border-inline-start: .25rem solid #edc368; background: #282238; }
+.achievement-toast-mark { font-size: 1.5rem; text-align: center; color: var(--accent); }
+.rarity-rare .achievement-toast-mark { color: #b6a7ff; }
+.rarity-legendary .achievement-toast-mark { color: #f0c66f; }
+.achievement-toast-copy { display: grid; gap: .15rem; }
+.achievement-toast-copy .eyebrow { font-size: .72rem; }
+@keyframes achievement-toast-in {
+  from { transform: translateY(-.8rem); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes achievement-toast-fade {
+  0%, 78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .achievement-toast { animation: none; }
+}
 @media (max-width: 37rem) { .achievement-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .lesson-dialog {
