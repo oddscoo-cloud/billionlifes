@@ -1236,5 +1236,15 @@
   "Отключить зимнее оформление": "Turn winter decorations off",
   "Включить зимнее оформление": "Turn winter decorations on",
   "Не удалось сохранить настройку зимнего оформления.": "Could not save the winter decoration setting.",
-  "Не удалось прочитать настройку зимнего оформления.": "Could not read the winter decoration setting."
+  "Не удалось прочитать настройку зимнего оформления.": "Could not read the winter decoration setting.",
+  "Коллекция достижений": "Achievement collection",
+  "Сохранённые жизни": "Archived lives",
+  "В этой жизни ни одно достижение пока не открыто.": "No achievements have been unlocked in this life yet.",
+  "Альбом": "Album",
+  "Как играть": "How to play",
+  "Создайте героя и начните новую жизнь. Можно продолжить сохранённую или открыть итог уже завершённой жизни.": "Create a character and start a new life. You can continue a saved life or open the summary of a completed one.",
+  "Продвигайте время ход за ходом или включите автоход. На важных событиях игра остановится и предложит выбор.": "Advance one turn at a time or use autoplay. At important events, the game pauses and asks you to choose.",
+  "Следите за хроникой, самочувствием, отношениями, учёбой и работой: решения меняют дальнейшие возможности, но не отменяют случайность.": "Keep an eye on the chronicle, well-being, relationships, education, and work. Choices affect future opportunities, but chance remains part of the game.",
+  "Прогресс сохраняется в этом браузере. Коллекция достижений показывает открытия, а архив — прошлые жизни и их альбомы.": "Progress is saved in this browser. The achievement collection tracks unlocks; the archive keeps past lives and their albums.",
+  "После смерти героя откройте итог жизни, чтобы просмотреть его путь. Затем можно начать новую историю.": "After the character dies, open the life summary to review their story. Then you can start a new one."
 }

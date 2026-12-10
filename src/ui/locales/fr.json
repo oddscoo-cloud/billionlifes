@@ -1236,5 +1236,15 @@
   "Отключить зимнее оформление": "Désactiver les décorations hivernales",
   "Включить зимнее оформление": "Activer les décorations hivernales",
   "Не удалось сохранить настройку зимнего оформления.": "Impossible d’enregistrer le réglage des décorations hivernales.",
-  "Не удалось прочитать настройку зимнего оформления.": "Impossible de lire le réglage des décorations hivernales."
+  "Не удалось прочитать настройку зимнего оформления.": "Impossible de lire le réglage des décorations hivernales.",
+  "Коллекция достижений": "Collection de succès",
+  "Сохранённые жизни": "Vies archivées",
+  "В этой жизни ни одно достижение пока не открыто.": "Aucun succès n’a encore été débloqué dans cette vie.",
+  "Альбом": "Album",
+  "Как играть": "Comment jouer",
+  "Создайте героя и начните новую жизнь. Можно продолжить сохранённую или открыть итог уже завершённой жизни.": "Créez un personnage et commencez une nouvelle vie. Vous pouvez reprendre une vie sauvegardée ou ouvrir le résumé d’une vie terminée.",
+  "Продвигайте время ход за ходом или включите автоход. На важных событиях игра остановится и предложит выбор.": "Avancez tour après tour ou activez l’avancement automatique. Lors des événements importants, le jeu s’arrête pour vous proposer un choix.",
+  "Следите за хроникой, самочувствием, отношениями, учёбой и работой: решения меняют дальнейшие возможности, но не отменяют случайность.": "Suivez la chronique, le bien-être, les relations, les études et le travail : vos choix modifient les possibilités à venir, mais le hasard reste présent.",
+  "Прогресс сохраняется в этом браузере. Коллекция достижений показывает открытия, а архив — прошлые жизни и их альбомы.": "La progression est enregistrée dans ce navigateur. La collection répertorie les succès débloqués et l’archive conserve les vies passées et leurs albums.",
+  "После смерти героя откройте итог жизни, чтобы просмотреть его путь. Затем можно начать новую историю.": "Après la mort du personnage, ouvrez le bilan de vie pour revoir son parcours. Vous pourrez ensuite commencer une nouvelle histoire."
 }

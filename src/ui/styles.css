@@ -53,6 +53,16 @@ main { margin-block: clamp(1.25rem, 5vw, 3.5rem); }
 .site-notes summary { color: var(--accent); }
 .site-notes p { margin-top: .75rem; }
 .site-notes a { color: var(--accent); }
+.how-to-play {
+  display: grid;
+  gap: .65rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: var(--surface);
+}
+.how-to-play h2 { color: var(--accent); font-size: 1.05rem; }
+.how-to-play ol { display: grid; gap: .45rem; margin: 0; padding-inline-start: 1.35rem; }
 .notice:empty { display: none; }
 .notice { margin-block: .75rem; color: var(--accent); }
 h1, h2, h3, p { margin: 0; }
@@ -350,6 +360,7 @@ textarea {
 .home-story h1 { max-width: 11ch; }
 .home-story .lede { max-width: 31rem; font-size: clamp(.95rem, 1.5vw, 1.1rem); }
 .home-action-card {
+  position: relative;
   align-self: center;
   display: grid;
   gap: 1rem;
@@ -585,7 +596,28 @@ button.guide-entry:hover { background: #9acfbb12; }
     radial-gradient(circle, #f3cf7a 0 2px, transparent 3px) 12px 2px / 64px 10px repeat-x,
     radial-gradient(circle, #d96f64 0 2px, transparent 3px) 42px 5px / 64px 10px repeat-x,
     linear-gradient(175deg, transparent 46%, #b48a52 48% 52%, transparent 54%);
-  animation: winter-garland-glow 2.8s ease-in-out 1;
+}
+body.winter-theme::before,
+body.winter-theme::after {
+  position: fixed;
+  z-index: 20;
+  content: "❄";
+  color: #dceaf0;
+  font-size: 1.3rem;
+  opacity: .3;
+  pointer-events: none;
+}
+body.winter-theme::before {
+  top: 24%;
+  left: 1.25rem;
+  content: "❄";
+}
+body.winter-theme::after {
+  right: 1.5rem;
+  bottom: 18%;
+  content: "❅";
+  font-size: 1rem;
+  opacity: .25;
 }
 .winter-theme .brand { position: relative; }
 .winter-theme .brand::after {
@@ -606,8 +638,7 @@ button.guide-entry:hover { background: #9acfbb12; }
   position: relative;
   isolation: isolate;
 }
-.winter-theme .start-screen::before,
-.winter-theme .dashboard::before {
+.winter-theme .start-screen::before {
   position: absolute;
   z-index: -1;
   right: .75rem;
@@ -616,6 +647,19 @@ button.guide-entry:hover { background: #9acfbb12; }
   color: #dceaf0;
   font-size: 1.6rem;
   opacity: .35;
+  pointer-events: none;
+}
+.winter-theme .dashboard::before {
+  position: absolute;
+  z-index: -1;
+  right: .75rem;
+  bottom: .4rem;
+  width: 3.2rem;
+  height: 5rem;
+  content: "";
+  background: #9acfbb;
+  clip-path: polygon(50% 0, 61% 22%, 75% 23%, 65% 39%, 83% 41%, 69% 57%, 92% 59%, 70% 76%, 82% 78%, 50% 100%, 18% 78%, 30% 76%, 8% 59%, 31% 57%, 17% 41%, 35% 39%, 25% 23%, 39% 22%);
+  opacity: .08;
   pointer-events: none;
 }
 .winter-theme .start-screen::after,
@@ -631,19 +675,119 @@ button.guide-entry:hover { background: #9acfbb12; }
   background: linear-gradient(180deg, transparent, #eaf5f322);
   pointer-events: none;
 }
+.winter-theme .home-dashboard {
+  position: relative;
+  isolation: isolate;
+}
+.winter-theme .home-dashboard::before,
+.winter-theme .home-dashboard::after {
+  position: absolute;
+  z-index: 0;
+  bottom: 0;
+  width: 4rem;
+  height: 6rem;
+  content: "";
+  background: #9acfbb;
+  clip-path: polygon(50% 0, 61% 22%, 75% 23%, 65% 39%, 83% 41%, 69% 57%, 92% 59%, 70% 76%, 82% 78%, 50% 100%, 18% 78%, 30% 76%, 8% 59%, 31% 57%, 17% 41%, 35% 39%, 25% 23%, 39% 22%);
+  opacity: .14;
+  pointer-events: none;
+}
+.winter-theme .home-dashboard::before { left: 3%; width: 3rem; height: 4.8rem; }
+.winter-theme .home-dashboard::after { left: 27%; width: 4rem; height: 6rem; opacity: .09; }
+.winter-theme .home-story,
+.winter-theme .home-action-card { z-index: 1; }
+.winter-theme .home-action-card::before {
+  position: absolute;
+  top: -.12rem;
+  right: .65rem;
+  left: .65rem;
+  height: .3rem;
+  content: "";
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 100%, #edf6f6 0 48%, transparent 52%) 0 0 / 2.8rem .3rem repeat-x;
+  opacity: .38;
+  pointer-events: none;
+}
+.winter-theme .home-action-card::after {
+  position: absolute;
+  top: -.2rem;
+  right: .85rem;
+  width: .9rem;
+  height: .55rem;
+  content: "";
+  border: 1px solid #f1e8dc;
+  border-radius: 999px;
+  background: repeating-linear-gradient(45deg, #c96559 0 .2rem, #f1e8dc .2rem .4rem);
+  transform: rotate(24deg);
+  opacity: .8;
+  pointer-events: none;
+}
+.winter-theme .panel {
+  position: relative;
+}
+.winter-theme .panel::after {
+  position: absolute;
+  top: .45rem;
+  right: .45rem;
+  width: .6rem;
+  height: .6rem;
+  content: "";
+  border: 1px solid #f1e8dc;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#c96559 0 25%, #f1e8dc 25% 50%);
+  opacity: .7;
+  pointer-events: none;
+}
+.winter-theme dialog::before {
+  position: absolute;
+  top: .35rem;
+  right: .9rem;
+  width: 2.2rem;
+  height: .28rem;
+  content: "";
+  border-radius: 999px;
+  background: repeating-linear-gradient(45deg, #c96559 0 .22rem, #f1e8dc .22rem .44rem);
+  opacity: .65;
+  pointer-events: none;
+}
+.winter-theme .intro { position: relative; }
+.winter-theme .intro::before {
+  position: absolute;
+  z-index: 1;
+  top: .65rem;
+  right: .75rem;
+  width: .9rem;
+  height: .55rem;
+  content: "";
+  border: 1px solid #f1e8dc;
+  border-radius: 999px;
+  background: repeating-linear-gradient(45deg, #c96559 0 .2rem, #f1e8dc .2rem .4rem);
+  transform: rotate(24deg);
+  opacity: .75;
+  pointer-events: none;
+}
+.winter-theme .intro-art { position: relative; }
+.winter-theme .intro-art::before,
+.winter-theme .intro-art::after {
+  position: absolute;
+  bottom: .7rem;
+  width: 2.4rem;
+  height: 3.8rem;
+  content: "";
+  background: #29473d;
+  clip-path: polygon(50% 0, 62% 22%, 78% 24%, 65% 40%, 84% 42%, 69% 59%, 94% 61%, 72% 78%, 84% 80%, 50% 100%, 16% 80%, 28% 78%, 6% 61%, 31% 59%, 16% 42%, 35% 40%, 22% 24%, 38% 22%);
+  opacity: .38;
+  pointer-events: none;
+}
+.winter-theme .intro-art::before { left: 14%; }
+.winter-theme .intro-art::after { right: 14%; width: 3rem; height: 4.7rem; opacity: .3; }
 .winter-theme-toggle {
   min-height: 2.25rem;
   padding: .35rem .65rem;
   color: #e8d5a5;
   background: transparent;
   font-size: .82rem;
-}
-@keyframes winter-garland-glow {
-  0%, 100% { filter: brightness(.9); }
-  50% { filter: brightness(1.35); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .winter-theme .masthead::before { animation: none; }
 }
 
 .lesson-dialog {
