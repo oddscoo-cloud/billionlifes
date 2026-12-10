@@ -33,6 +33,12 @@ it('translates templates while preserving user-entered text verbatim', async () 
   await loadTranslations('en');
   const name = 'Мария {1}';
   expect(tr('Задержка автохода')).toBe('Autoplay delay');
+  expect(tr('Добро пожаловать')).toBe('Welcome');
+  expect(tr('Мои жизни')).toBe('My lives');
+  expect(tr('Разрешены две кризисные ситуации, либо разрешена одна и в хронике зафиксирована потеря родителя, брата или сестры.'))
+    .toContain('Resolved two crises');
+  expect(tr('Начат жизненный проект либо в хронике зафиксировано действие наставничества.'))
+    .toContain('Started a life project');
   expect(tr`Заменить сохранённую жизнь героя «${name}»`).toContain(name);
   await loadTranslations('ru');
   expect(tr('Задержка автохода')).toBe('Задержка автохода');
