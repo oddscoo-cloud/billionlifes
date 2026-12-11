@@ -67,6 +67,15 @@ export const totalBirths = countryCodes.reduce(
   0,
 );
 
+const birthUpperBounds: readonly number[] = (() => {
+  let cumulativeBirths = 0;
+  return countryCodes.map((code) => {
+    cumulativeBirths += demographics.countries[code].births;
+    return cumulativeBirths / totalBirths;
+  });
+})();
+const mortalityRateCache = new WeakMap<readonly MortalityBand[], (number | undefined)[]>();
+
 export function birthShare(code: CountryCode): number {
   return demographics.countries[code].births / totalBirths;
 }
@@ -75,13 +84,17 @@ export function birthShare(code: CountryCode): number {
 export function countryForBirthRoll(roll: number): CountryCode {
   if (!(roll >= 0 && roll < 1)) throw new RangeError('Expected a birth roll in [0, 1)');
 
-  let cumulativeBirths = 0;
-  for (const code of countryCodes) {
-    cumulativeBirths += demographics.countries[code].births;
-    if (roll < cumulativeBirths / totalBirths) return code;
+  let lower = 0;
+  let upper = birthUpperBounds.length;
+  while (lower < upper) {
+    const middle = Math.floor((lower + upper) / 2);
+    if (roll < birthUpperBounds[middle]!) upper = middle;
+    else lower = middle + 1;
   }
 
-  throw new Error('Birth weights do not cover the unit interval');
+  const code = countryCodes[lower];
+  if (!code) throw new Error('Birth weights do not cover the unit interval');
+  return code;
 }
 
 export function monthlyMortality(code: CountryCode, sex: Sex, ageInMonths: number): number {
@@ -89,14 +102,23 @@ export function monthlyMortality(code: CountryCode, sex: Sex, ageInMonths: numbe
     throw new RangeError('Expected age in whole nonnegative months');
   }
 
-  const age = ageInMonths / 12;
-  const band = demographics.countries[code].mortality[sex].find(
-    ({ startAge, years }) => age >= startAge && (years === null || age < startAge + years),
-  );
+  const bandIndex = ageInMonths < 12 ? 0 : ageInMonths < 60 ? 1
+    : Math.min(21, Math.floor((ageInMonths - 60) / 60) + 2);
+  const table = demographics.countries[code].mortality[sex];
+  const band = table[bandIndex];
   if (!band) throw new Error('Mortality table does not cover the requested age');
 
-  if (band.years === null) {
-    return -Math.expm1(-1 / (12 * band.remainingLifeYears));
+  let rates = mortalityRateCache.get(table);
+  if (!rates) {
+    rates = [];
+    mortalityRateCache.set(table, rates);
   }
-  return -Math.expm1(Math.log1p(-band.deathProbability) / (12 * band.years));
+  let rate = rates[bandIndex];
+  if (rate === undefined) {
+    rate = band.years === null
+      ? -Math.expm1(-1 / (12 * band.remainingLifeYears))
+      : -Math.expm1(Math.log1p(-band.deathProbability) / (12 * band.years));
+    rates[bandIndex] = rate;
+  }
+  return rate;
 }
