@@ -23,6 +23,8 @@ import { tr } from './ui/i18n';
 import { setGameplayHelp } from './ui/site-help';
 import type { Achievement, AchievementRarity } from './sim/achievements';
 
+let analytics: typeof import('./analytics') | undefined;
+
 const app = document.querySelector<HTMLElement>('#app')!;
 const notice = el('div', 'notice');
 notice.setAttribute('role', 'status');
@@ -92,11 +94,21 @@ function showAchievementMigrationToast(): void {
 const masthead = document.querySelector<HTMLElement>('.masthead');
 
 export async function initialize(): Promise<void> {
+  analytics = undefined;
   try {
     const store = await openSaves();
     const session = new LifeSession(store);
     const state = await session.reload();
+    if (import.meta.env.MODE !== 'crazygames' && import.meta.env.VITE_POSTHOG_KEY) {
+      try {
+        analytics = await import('./analytics');
+        analytics.initializeAnalytics();
+      } catch (error) {
+        console.error('Failed to load PostHog analytics.', error);
+      }
+    }
     mount(session);
+    analytics?.track('game_opened');
     if (state.migrationNotice) showAchievementMigrationToast();
     else enqueueAchievementToasts(state.newlyUnlocked);
   } catch (error) {
@@ -200,6 +212,7 @@ function mount(session: LifeSession): void {
     destination: 'play' | 'diary' = 'play',
     automatic = false,
     newLife = false,
+    decisionMade = false,
   ): Promise<void> {
     if (busy) return;
     if (!automatic) stopAutoplay();
@@ -212,6 +225,7 @@ function mount(session: LifeSession): void {
     notice.replaceChildren(tr('Сохранение…'));
     try {
       const newAchievements = await session.commit(next, newLife);
+      analytics?.trackSavedLifeChange(previous, next, newLife, decisionMade);
       selected = null;
       screen = destination;
       if (next.status.type !== 'active') stopAutoplay();
@@ -235,7 +249,7 @@ function mount(session: LifeSession): void {
         notice.replaceChildren(tr('Другая вкладка обновила сохранение. '), reload);
         reload.focus();
       } else {
-        const retry = button(tr('Повторить запись'), () => void commit(next, destination, false, newLife), 'quiet');
+        const retry = button(tr('Повторить запись'), () => void commit(next, destination, false, newLife, decisionMade), 'quiet');
         notice.replaceChildren(tr('Не удалось сохранить ход. Текущая жизнь сохранена в прежнем состоянии. '), retry);
         retry.focus();
       }
@@ -278,7 +292,7 @@ function mount(session: LifeSession): void {
       const recordedAchievements = session.currentLifeAchievements();
       app.replaceChildren(life.status.type === 'dead' ? summary(life, limit, { home, more, openDiary }, recordedAchievements)
         : play(life, selected, limit, {
-          commit: (next) => void commit(next), preview, home, more, diary: openDiary, auto: autoplay, toggleAuto: toggleAutoplay,
+          commit: (next, decisionMade) => void commit(next, 'play', false, false, decisionMade), preview, home, more, diary: openDiary, auto: autoplay, toggleAuto: toggleAutoplay,
           delay: autoplayDelay, changeDelay: changeAutoplayDelay,
         }, recordedAchievements));
       if (mobilePanel) app.querySelector<HTMLButtonElement>(`#${mobilePanel}-tab`)?.click();

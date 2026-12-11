@@ -1,3 +1,5 @@
+import { readdir, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 
@@ -291,6 +293,35 @@ test('all dialogs display English copy', async ({ page }) => {
   expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);
 });
 
+test('chronicle renders world-event details only when expanded', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4174/billionlifes/');
+  await expect(page.getByRole('button', { name: 'Open game', exact: true })).toBeVisible();
+  await page.evaluate(async () => {
+    const [{ createLife }, { startLife }, { chronicle }] = await Promise.all([
+      import('/billionlifes/src/sim/birth.ts'),
+      import('/billionlifes/src/sim/life.ts'),
+      import('/billionlifes/src/ui/play.ts'),
+    ]);
+    const life = startLife(createLife({ name: 'Chronicle test', sex: 'female', seed: 1 }));
+    const events = Array.from({ length: 50 }, (_, index) => ({
+      type: 'world' as const,
+      id: 'market' as const,
+      ageInMonths: index + 1,
+      effects: {},
+    }));
+    document.querySelector<HTMLElement>('#app')?.replaceChildren(
+      chronicle({ ...life, ageInMonths: 50, chronicle: [...life.chronicle, ...events] }, 50, () => {}),
+    );
+  });
+
+  const entries = page.locator('.world-entry');
+  await expect(entries).toHaveCount(50);
+  await expect(entries.locator('.world-details')).toHaveCount(0);
+  await entries.first().locator('summary').click();
+  await expect(entries.first().locator('.world-details')).toBeVisible();
+  await expect(entries.locator('.world-details')).toHaveCount(1);
+});
+
 test('the first screen stays within the 75 KiB gzip budget', async ({ page }) => {
   const assetBodies: Promise<Buffer>[] = [];
   const firstScreenBodies: Promise<Buffer>[] = [];
@@ -315,6 +346,20 @@ test('the first screen stays within the 75 KiB gzip budget', async ({ page }) =>
   expect(compressedBytes, `first screen JS and CSS: ${compressedBytes} bytes gzip`).toBeLessThanOrEqual(75 * 1024);
   expect(firstScreenBytes, `complete first screen: ${firstScreenBytes} bytes gzip`)
     .toBeLessThanOrEqual(150 * 1024);
+});
+
+test('production JavaScript chunks stay below Vite\'s 500 KiB warning threshold', async () => {
+  const assets = join(process.cwd(), 'dist', 'assets');
+  const files = (await readdir(assets)).filter((file) => file.endsWith('.js'));
+  const chunks = await Promise.all(files.map(async (file) => ({
+    file,
+    bytes: (await stat(join(assets, file))).size,
+  })));
+  const largest = chunks.reduce((max, chunk) => chunk.bytes > max.bytes ? chunk : max, { file: '', bytes: 0 });
+
+  console.log(`Largest production JS chunk: ${largest.file} (${largest.bytes} bytes)`);
+  expect(chunks.length).toBeGreaterThan(0);
+  expect(largest.bytes, `${largest.file}: ${largest.bytes} bytes`).toBeLessThanOrEqual(500 * 1024);
 });
 
 test('a century-long save remains below 1 MiB', async ({ page }) => {
