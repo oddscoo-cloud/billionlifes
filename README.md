@@ -28,6 +28,21 @@ npm run build
 npm run test:e2e
 ```
 
+### Аналитика PostHog
+
+Для локальной проверки создайте `.env.local` в корне проекта и задайте `VITE_POSTHOG_KEY`
+(публичный Project token, начинается с `phc_`, из PostHog → Settings → Project → General) и
+`VITE_POSTHOG_HOST=https://us.i.posthog.com`. Не добавляйте токен в исходный код.
+В опубликованной сборке задайте `VITE_POSTHOG_KEY` как Actions variable в
+**Settings → Secrets and variables → Actions → Variables** репозитория GitHub;
+host для GitHub Pages уже указан в workflow сборки. После перезапуска Vite или новой
+сборки откройте игру, начните новую жизнь и найдите `game_opened` и `life_started`
+в PostHog → Activity.
+
+Отправляются только `game_opened`, `life_started`, `decision_made` и `life_completed`.
+Имена персонажей, дневники и сохранения не отправляются. В сборке CrazyGames аналитика
+отключена.
+
 Для сквозных браузерных тестов установите Chromium один раз командой `npx playwright install chromium`.
 
 Сборка находится в `dist/`. Для локального просмотра собранной версии запустите `npm run preview`.

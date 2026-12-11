@@ -3,3 +3,5 @@ dist/
 dist-crazygames/
 coverage/
 test-results/
+.env.local
+.env.*.local
