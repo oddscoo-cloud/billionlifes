@@ -1,3 +1,5 @@
+import { readdir, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 
@@ -344,6 +346,20 @@ test('the first screen stays within the 75 KiB gzip budget', async ({ page }) =>
   expect(compressedBytes, `first screen JS and CSS: ${compressedBytes} bytes gzip`).toBeLessThanOrEqual(75 * 1024);
   expect(firstScreenBytes, `complete first screen: ${firstScreenBytes} bytes gzip`)
     .toBeLessThanOrEqual(150 * 1024);
+});
+
+test('production JavaScript chunks stay below Vite\'s 500 KiB warning threshold', async () => {
+  const assets = join(process.cwd(), 'dist', 'assets');
+  const files = (await readdir(assets)).filter((file) => file.endsWith('.js'));
+  const chunks = await Promise.all(files.map(async (file) => ({
+    file,
+    bytes: (await stat(join(assets, file))).size,
+  })));
+  const largest = chunks.reduce((max, chunk) => chunk.bytes > max.bytes ? chunk : max, { file: '', bytes: 0 });
+
+  console.log(`Largest production JS chunk: ${largest.file} (${largest.bytes} bytes)`);
+  expect(chunks.length).toBeGreaterThan(0);
+  expect(largest.bytes, `${largest.file}: ${largest.bytes} bytes`).toBeLessThanOrEqual(500 * 1024);
 });
 
 test('a century-long save remains below 1 MiB', async ({ page }) => {
