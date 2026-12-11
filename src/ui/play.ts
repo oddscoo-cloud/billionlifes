@@ -71,7 +71,7 @@ export function chronicle(life: LifeSnapshot, limit: number, more: () => void): 
   const items = el('ol', 'chronicle');
   for (const event of life.chronicle.slice(-limit).reverse()) {
     const content = event.type === 'world'
-      ? el('details', 'world-entry', el('summary', '', eventLabel(event)), worldDetails(event, life))
+      ? worldEntry(event, life)
       : event.type === 'turning-point' || event.type === 'turning-consequence'
         ? el('div', 'turning-entry', el('span', 'turning-entry-label', event.type === 'turning-point' ? tr('Трудный выбор') : tr('Последствие решения')),
           el('span', '', eventLabel(event)))
@@ -83,6 +83,17 @@ export function chronicle(life: LifeSnapshot, limit: number, more: () => void): 
     section.append(button(tr('Показать более ранние записи'), more, 'quiet', 'older-events'));
   }
   return section;
+}
+
+function worldEntry(event: WorldEvent, life: LifeSnapshot): HTMLDetailsElement {
+  const details = el('details', 'world-entry', el('summary', '', eventLabel(event)));
+  const populate = () => {
+    if (!details.open) return;
+    details.removeEventListener('toggle', populate);
+    details.append(worldDetails(event, life));
+  };
+  details.addEventListener('toggle', populate);
+  return details;
 }
 
 export function indicatorPanel(title: string, category: string, ...content: Node[]): HTMLElement {
