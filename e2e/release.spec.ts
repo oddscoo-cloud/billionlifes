@@ -334,6 +334,7 @@ test('winter decorations keep laptop game screen scrollable without clipping its
   await page.getByLabel('Hero name').fill('Laptop test');
   await page.getByRole('button', { name: 'Show starting conditions' }).click();
   await page.getByRole('button', { name: 'Start life' }).click();
+  await expect(page.locator('.dashboard-grid > *')).toHaveCount(3);
 
   const layout = await page.evaluate(() => ({
     pageScrolls: document.documentElement.scrollHeight > window.innerHeight,
