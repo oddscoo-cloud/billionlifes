@@ -254,7 +254,8 @@ textarea {
 .note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .social-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .75rem; }
 .social-grid .indicator { gap: .6rem; padding: .9rem; }
-.social-person { display: flex; align-items: center; gap: .6rem; }
+.social-person { display: flex; align-items: flex-start; gap: .6rem; }
+.social-person > div { display: grid; gap: .2rem; min-width: 0; }
 .social-person .portrait { width: 2.75rem; height: 2.75rem; }
 @media (max-width: 37rem) {
   .profile:has(.profile-actions) { display: grid; gap: .6rem; }
@@ -269,7 +270,16 @@ textarea {
 .indicator-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
 .parent-line { display: flex; justify-content: space-between; gap: .5rem; }
 .parent-line span { color: var(--muted); }
-.social-details[open] { display: grid; gap: .55rem; }
+.social-details[open] { display: grid; gap: .75rem; }
+.social-details .facts div {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline;
+  gap: .25rem .75rem; padding: .45rem 0; border-bottom: 1px solid var(--line);
+}
+.social-details .facts div:last-child { border-bottom: 0; }
+.social-details .facts dd { text-align: right; }
+.social-details .panel { gap: .75rem; }
+.indicator-people h2 { line-height: 1.25; }
+.indicator-people .chronicle li { grid-template-columns: minmax(4.5rem, 5.5rem) minmax(0, 1fr); gap: .65rem; padding: .7rem 0; }
 .timeline { min-width: 0; padding: 3px; scrollbar-width: thin; }
 @media (min-width: 70rem) {
   .dashboard-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr) minmax(0, 1fr); }
@@ -499,12 +509,14 @@ button.guide-entry:hover { background: #9acfbb12; }
 .achievements-dialog[open] { display: grid; gap: .85rem; }
 .achievements-dialog::backdrop { background: #0b0e11c9; }
 .achievement-count { color: var(--accent); font-weight: 700; }
-.achievement-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
-.achievement-card { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .55rem; align-items: start; padding: .75rem; border: 1px solid var(--line); border-radius: .75rem; background: #171b1d; }
+.achievement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .65rem; }
+.achievement-card { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: .65rem; align-items: start; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; background: #171b1d; }
+.achievement-card > div { display: grid; gap: .3rem; min-width: 0; }
+.achievement-card strong { line-height: 1.35; }
+.achievement-card .helper { line-height: 1.45; }
 .achievement-unlocked { border-color: #5d806f; }
 .achievement-locked { opacity: .58; }
 .achievement-mark { color: var(--accent); font-size: 1.35rem; line-height: 1; }
-@media (max-width: 37rem) { .achievement-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .lesson-dialog {
   width: min(38rem, calc(100% - 1.5rem));
