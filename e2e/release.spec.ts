@@ -293,6 +293,73 @@ test('all dialogs display English copy', async ({ page }) => {
   expect(await dialog.innerText()).not.toMatch(/[А-Яа-яЁё]/);
 });
 
+test('winter decorations leave space between family cards', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.clock.install({ time: new Date(2026, 11, 12, 12) });
+  await page.goto('http://127.0.0.1:4174/billionlifes/');
+  await expect(page.locator('body')).toHaveClass(/winter-theme/);
+  await page.evaluate(async () => {
+    const [{ createLife }, { startLife }, { socialCircle }] = await Promise.all([
+      import('/billionlifes/src/sim/birth.ts'),
+      import('/billionlifes/src/sim/life.ts'),
+      import('/billionlifes/src/ui/journal.ts'),
+    ]);
+    const life = startLife(createLife({ name: 'Spacing test', sex: 'female', seed: 1 }));
+    document.querySelector<HTMLElement>('#app')?.replaceChildren(socialCircle({
+      ...life,
+      relationships: [...life.relationships, { id: 'friend', trust: 50, memories: [] }],
+    }));
+    document.querySelector<HTMLDetailsElement>('.social-details')!.open = true;
+  });
+  for (const width of [320, 375, 1366]) {
+    await page.setViewportSize({ width, height: 768 });
+    const gaps = await page.locator('.social-details > .panel').evaluateAll((cards) =>
+      cards.slice(1).map((card, index) =>
+        card.getBoundingClientRect().top - cards[index]!.getBoundingClientRect().bottom));
+    expect(gaps).toHaveLength(2);
+    expect(gaps.every((gap) => gap >= 12)).toBe(true);
+    const factsFit = await page.locator('.social-details .facts dt, .social-details .facts dd')
+      .evaluateAll((cells) => cells.every((cell) => cell.scrollWidth <= cell.clientWidth + 1));
+    expect(factsFit).toBe(true);
+  }
+});
+
+test('winter decorations keep laptop game screen scrollable without clipping its columns', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.clock.install({ time: new Date(2026, 11, 12, 12) });
+  await page.goto('http://127.0.0.1:4174/billionlifes/');
+  await expect(page.locator('body')).toHaveClass(/winter-theme/);
+  await page.getByRole('button', { name: 'Open game' }).click();
+  await page.getByRole('button', { name: 'New life' }).click();
+  await page.getByLabel('Hero name').fill('Laptop test');
+  await page.getByRole('button', { name: 'Show starting conditions' }).click();
+  await page.getByRole('button', { name: 'Start life' }).click();
+  await expect(page.locator('.dashboard-grid > *')).toHaveCount(3);
+
+  const layout = await page.evaluate(() => ({
+    pageScrolls: document.documentElement.scrollHeight > window.innerHeight,
+    columns: [...document.querySelectorAll<HTMLElement>('.dashboard-grid > *')].map((column) => ({
+      overflow: getComputedStyle(column).overflowY,
+      clientHeight: column.clientHeight,
+      scrollHeight: column.scrollHeight,
+    })),
+  }));
+  expect(layout.pageScrolls).toBe(true);
+  expect(layout.columns).toHaveLength(3);
+  for (const column of layout.columns) {
+    expect(column.overflow).toBe('visible');
+    expect(column.scrollHeight).toBeLessThanOrEqual(column.clientHeight + 1);
+  }
+  await page.locator('.dashboard-grid').scrollIntoViewIfNeeded();
+  await page.locator('.indicators > :last-child').scrollIntoViewIfNeeded();
+  await expect(page.locator('.indicators > :last-child')).toBeInViewport();
+
+  await page.setViewportSize({ width: 1440, height: 1080 });
+  const tallScreenOverflow = await page.locator('.workspace').evaluate((column) =>
+    getComputedStyle(column).overflowY);
+  expect(tallScreenOverflow).toBe('auto');
+});
+
 test('chronicle renders world-event details only when expanded', async ({ page }) => {
   await page.goto('http://127.0.0.1:4174/billionlifes/');
   await expect(page.getByRole('button', { name: 'Open game', exact: true })).toBeVisible();
