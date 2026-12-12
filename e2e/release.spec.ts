@@ -128,6 +128,70 @@ test('winter decorations follow the season and persist the opt-out setting', asy
   expect(candy).toContain('repeating-linear-gradient');
 });
 
+test('mobile header keeps winter decorations controls organised and usable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install({ time: new Date(2026, 11, 12, 12) });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('beyond-birth-language')) localStorage.setItem('beyond-birth-language', 'ru');
+  });
+  await page.goto('http://127.0.0.1:4174/billionlifes/');
+  await expect(page.locator('body')).toHaveClass(/winter-theme/);
+
+  const checkHeader = async () => {
+    const layout = await page.locator('.masthead').evaluate((header) => {
+      const bounds = header.getBoundingClientRect();
+      const controls = [...header.querySelectorAll<HTMLElement>(
+        '.brand, .language-select, .winter-theme-toggle, .feedback-entry, .game-help-trigger:not([hidden])',
+      )].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+      });
+      return {
+        height: bounds.height,
+        fits: controls.every((rect) =>
+          rect.left >= bounds.left && rect.right <= bounds.right &&
+          rect.top >= bounds.top && rect.bottom <= bounds.bottom),
+        overlaps: controls.some((rect, index) => controls.slice(index + 1).some((other) =>
+          rect.left < other.right && rect.right > other.left &&
+          rect.top < other.bottom && rect.bottom > other.top)),
+        pageFits: document.documentElement.scrollWidth <= window.innerWidth,
+      };
+    });
+    expect(layout.height).toBeLessThan(170);
+    expect(layout.fits).toBe(true);
+    expect(layout.overlaps).toBe(false);
+    expect(layout.pageFits).toBe(true);
+  };
+
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await checkHeader();
+  }
+  await page.locator('#open-feedback').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('#winter-theme-toggle').click();
+  await expect(page.locator('body')).not.toHaveClass(/winter-theme/);
+  await page.locator('#winter-theme-toggle').click();
+  await expect(page.locator('body')).toHaveClass(/winter-theme/);
+
+  await page.locator('.language-select').selectOption('ar');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await checkHeader();
+  await page.locator('.language-select').selectOption('ru');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await page.getByRole('button', { name: 'Открыть игру' }).click();
+  await page.getByRole('button', { name: 'Новая жизнь' }).click();
+  await page.getByLabel('Имя героя').fill('Тест');
+  await page.getByRole('button', { name: 'Показать стартовые условия' }).click();
+  await page.getByRole('button', { name: 'Начать жизнь' }).click();
+  await expect(page.locator('#game-help-trigger')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 800 });
+  await checkHeader();
+  await page.locator('#game-help-trigger').click();
+  await expect(page.locator('#game-help-popup')).toBeVisible();
+});
+
 test('achievement and archive labels are translated in English', async ({ page }) => {
   await page.goto('/billionlifes/');
   await page.getByRole('button', { name: 'Open game' }).click();
