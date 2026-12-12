@@ -21,6 +21,7 @@ export const schemaVersion = 6;
 export interface SaveRecord {
   readonly schemaVersion: typeof schemaVersion;
   readonly revision: number;
+  readonly lifeId: string | null;
   readonly life: LifeSnapshot;
 }
 
@@ -256,7 +257,16 @@ export function decodeSave(raw: unknown): SaveRecord {
   if (object(life) && life.demographicsVersion === 'wpp2024-2023-v1') {
     life = { ...life, demographicsVersion: demographics.version };
   }
-  if (!integer(raw.revision, 1) || !validLife(life)) throw new InvalidSaveError('corrupt', raw);
+  if (!integer(raw.revision, 1) || !validLife(life)
+    || (raw.lifeId !== undefined && raw.lifeId !== null
+      && (typeof raw.lifeId !== 'string' || raw.lifeId.length === 0 || raw.lifeId.length > 128))) {
+    throw new InvalidSaveError('corrupt', raw);
+  }
   if (life.demographicsVersion !== demographics.version) throw new InvalidSaveError('data', raw);
-  return { schemaVersion, revision: raw.revision, life };
+  return {
+    schemaVersion,
+    revision: raw.revision,
+    lifeId: typeof raw.lifeId === 'string' ? raw.lifeId : null,
+    life,
+  };
 }

@@ -8,58 +8,130 @@ import type { LifeSnapshot } from './sim/life';
 import { advanceAuto, startLife } from './sim/life';
 import { InvalidSaveError } from './storage/schema';
 import { openSaves, SaveConflictError } from './storage/saves';
+import { InvalidLifeAlbumError, InvalidLifeArchiveError } from './storage/life-archive';
 import { LifeSession } from './storage/session';
+import type { AchievementCollectionItem } from './storage/session';
 import { button, el, panel } from './ui/elements';
 import { turnFeedback } from './ui/feedback';
 import { play } from './ui/play';
 import { birthScreen, startScreen } from './ui/start';
 import { summary } from './ui/summary';
+import { achievementCollection } from './ui/achievement-collection';
+import { lifeArchive } from './ui/life-archive';
 import './ui/styles.css';
-import { feedbackDialog } from './ui/feedback-dialog';
-import { getLanguage, languages, setLanguage, translate, tr } from './ui/i18n';
+import { tr } from './ui/i18n';
+import { setGameplayHelp } from './ui/site-help';
+import type { Achievement, AchievementRarity } from './sim/achievements';
+
+let analytics: typeof import('./analytics') | undefined;
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const notice = el('div', 'notice');
 notice.setAttribute('role', 'status');
 app.before(notice);
 
-const masthead = document.querySelector<HTMLElement>('.masthead');
-if (masthead) {
-  const controls = el('div', 'masthead-controls');
-  const language = el('select', 'language-select');
-  language.setAttribute('aria-label', tr('Язык игры'));
-  language.append(...languages.map(([code, label]) => new Option(label, code)));
-  language.value = getLanguage();
-  language.addEventListener('change', () => {
-    setLanguage(language.value as (typeof languages)[number][0]);
-    location.reload();
-  });
-  controls.append(language);
-  masthead.append(controls);
-  if (import.meta.env.BASE_URL !== './') {
-    const feedback = feedbackDialog();
-    controls.append(button(translate('feedback', 'Предложить или сообщить'), () => feedback.showModal(), 'feedback-entry', 'open-feedback'));
-    masthead.append(feedback);
-  }
+const achievementToasts = el('div', 'achievement-toasts');
+achievementToasts.setAttribute('role', 'status');
+achievementToasts.setAttribute('aria-live', 'polite');
+achievementToasts.setAttribute('aria-atomic', 'false');
+document.body.append(achievementToasts);
+
+interface AchievementToast {
+  readonly title: string;
+  readonly description: string;
+  readonly rarity: AchievementRarity;
 }
 
+const toastQueue: AchievementToast[] = [];
+let showingToast = false;
+
+function showNextAchievementToast(): void {
+  const toast = toastQueue.shift();
+  if (!toast) {
+    showingToast = false;
+    return;
+  }
+  showingToast = true;
+  const rarityLabels: Readonly<Record<AchievementRarity, string>> = {
+    common: tr('Обычное'),
+    rare: tr('Редкое'),
+    legendary: tr('Легендарное'),
+  };
+  const durations: Readonly<Record<AchievementRarity, number>> = {
+    common: 3000,
+    rare: 4000,
+    legendary: 5000,
+  };
+  const symbol = toast.rarity === 'legendary' ? '✦' : toast.rarity === 'rare' ? '◆' : '✓';
+  const card = el('article', `achievement-toast rarity-${toast.rarity}`,
+    el('span', 'achievement-toast-mark', symbol),
+    el('div', 'achievement-toast-copy',
+      el('p', 'eyebrow', rarityLabels[toast.rarity]),
+      el('strong', '', tr(toast.title)),
+      el('p', '', tr(toast.description))));
+  card.style.setProperty('--toast-duration', `${durations[toast.rarity]}ms`);
+  achievementToasts.replaceChildren(card);
+  window.setTimeout(() => {
+    achievementToasts.replaceChildren();
+    showNextAchievementToast();
+  }, durations[toast.rarity]);
+}
+
+function enqueueAchievementToasts(achievements: readonly Achievement[]): void {
+  toastQueue.push(...achievements.map(({ title, description, rarity }) => ({ title, description, rarity })));
+  if (!showingToast) showNextAchievementToast();
+}
+
+function showAchievementMigrationToast(): void {
+  toastQueue.push({
+    title: 'Коллекция достижений пополнена',
+    description: 'Подтверждённые достижения перенесены из старого сохранения.',
+    rarity: 'common',
+  });
+  if (!showingToast) showNextAchievementToast();
+}
+
+const masthead = document.querySelector<HTMLElement>('.masthead');
+
 export async function initialize(): Promise<void> {
+  analytics = undefined;
   try {
     const store = await openSaves();
     const session = new LifeSession(store);
-    await session.reload();
+    const state = await session.reload();
+    if (import.meta.env.MODE !== 'crazygames' && import.meta.env.VITE_POSTHOG_KEY) {
+      try {
+        analytics = await import('./analytics');
+        analytics.initializeAnalytics();
+      } catch (error) {
+        console.error('Failed to load PostHog analytics.', error);
+      }
+    }
     mount(session);
+    analytics?.track('game_opened');
+    if (state.migrationNotice) showAchievementMigrationToast();
+    else enqueueAchievementToasts(state.newlyUnlocked);
   } catch (error) {
-    const damaged = error instanceof InvalidSaveError;
-    const description = damaged ? {
-      corrupt: tr('Сохранение повреждено.'),
-      version: tr('Эта версия игры не может открыть сохранение. Попробуйте версию игры, создавшую его.'),
-      data: tr('Сохранение использует другой набор демографических данных.'),
-    }[error.reason] : tr('Хранилище браузера недоступно. Проверьте настройки браузера и повторите попытку.');
+    let damagedSave: InvalidSaveError | null = null;
+    let description: string;
+    if (error instanceof InvalidLifeArchiveError) {
+      description = tr('Архив жизней повреждён. Обратитесь в поддержку перед очисткой данных браузера.');
+    } else if (error instanceof InvalidLifeAlbumError) {
+      description = tr('Альбом жизни повреждён. Обратитесь в поддержку перед очисткой данных браузера.');
+    } else if (error instanceof InvalidSaveError) {
+      damagedSave = error;
+      description = {
+        corrupt: tr('Сохранение повреждено.'),
+        version: tr('Эта версия игры не может открыть сохранение. Попробуйте версию игры, создавшую его.'),
+        data: tr('Сохранение использует другой набор демографических данных.'),
+      }[error.reason];
+    } else {
+      description = tr('Хранилище браузера недоступно. Проверьте настройки браузера и повторите попытку.');
+    }
     const actions = el('div', 'turns', button(tr('Повторить загрузку'), () => location.reload(), 'primary'));
-    if (damaged) actions.append(button(tr('Скачать копию сохранения'), () => {
+    if (damagedSave) actions.append(button(tr('Скачать копию сохранения'), () => {
       const seen = new WeakSet<object>();
-      const json = JSON.stringify(error.raw, (_key, value: unknown) => {
+      const json = JSON.stringify(damagedSave.raw, (_key, value: unknown) => {
         if (typeof value === 'bigint') return String(value);
         if (value && typeof value === 'object') {
           if (seen.has(value)) return tr('[Повторная ссылка]');
@@ -79,7 +151,7 @@ export async function initialize(): Promise<void> {
 }
 
 function mount(session: LifeSession): void {
-  let screen: 'home' | 'birth' | 'play' | 'diary' = 'home';
+  let screen: 'home' | 'birth' | 'play' | 'diary' | 'achievements' | 'archive' = 'home';
   let selected: ActionOption | null = null;
   let previewButton = '';
   let limit = 50;
@@ -135,7 +207,13 @@ function mount(session: LifeSession): void {
     render(option ? 'action-preview' : previewButton);
   }
 
-  async function commit(next: LifeSnapshot, destination: 'play' | 'diary' = 'play', automatic = false): Promise<void> {
+  async function commit(
+    next: LifeSnapshot,
+    destination: 'play' | 'diary' = 'play',
+    automatic = false,
+    newLife = false,
+    decisionMade = false,
+  ): Promise<void> {
     if (busy) return;
     if (!automatic) stopAutoplay();
     const previous = session.current?.life;
@@ -146,7 +224,8 @@ function mount(session: LifeSession): void {
     notice.classList.remove('result');
     notice.replaceChildren(tr('Сохранение…'));
     try {
-      await session.commit(next);
+      const newAchievements = await session.commit(next, newLife);
+      analytics?.trackSavedLifeChange(previous, next, newLife, decisionMade);
       selected = null;
       screen = destination;
       if (next.status.type !== 'active') stopAutoplay();
@@ -159,6 +238,7 @@ function mount(session: LifeSession): void {
       const socialAction = next.status.type === 'active' && /^(sibling|romance)-/.test(previousFocus);
       render(socialAction ? 'dashboard-stats' : focus === 'apply-plan' ? 'life-plan'
         : focus || (autoplay ? undefined : 'screen-title'), autoplay || socialAction);
+      enqueueAchievementToasts(newAchievements);
       scheduleAutoplay();
     } catch (error) {
       stopAutoplay();
@@ -169,7 +249,7 @@ function mount(session: LifeSession): void {
         notice.replaceChildren(tr('Другая вкладка обновила сохранение. '), reload);
         reload.focus();
       } else {
-        const retry = button(tr('Повторить запись'), () => void commit(next, destination), 'quiet');
+        const retry = button(tr('Повторить запись'), () => void commit(next, destination, false, newLife, decisionMade), 'quiet');
         notice.replaceChildren(tr('Не удалось сохранить ход. Текущая жизнь сохранена в прежнем состоянии. '), retry);
         retry.focus();
       }
@@ -181,14 +261,25 @@ function mount(session: LifeSession): void {
 
   function render(focus?: string, quiet = false): void {
     const life = session.current?.life ?? null;
+    setGameplayHelp(screen === 'play' && life !== null && life.status.type !== 'dead');
     if (screen === 'birth') {
       app.replaceChildren(birthScreen(life, () => setScreen('home'), (name, sex) => {
         const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
         return startLife(createLife({ name, sex, seed }));
-      }, (draft) => void commit(draft)));
+      }, (draft) => void commit(draft, 'play', false, true)));
     } else if (screen === 'diary' && life) {
       app.replaceChildren(diary(life, () => setScreen('play', 'open-diary'),
         (text) => void commit(addDiaryEntry(life, text), 'diary')));
+    } else if (screen === 'achievements') {
+      const items: readonly AchievementCollectionItem[] = session.achievementCollection();
+      app.replaceChildren(achievementCollection(items, () => setScreen('home')));
+    } else if (screen === 'archive') {
+      app.replaceChildren(lifeArchive({
+        entries: () => session.archiveEntries(),
+        close: () => setScreen('home'),
+        continueLife: () => setScreen('play'),
+        saveAlbum: (lifeId, eventIndexes) => session.saveAlbum(lifeId, eventIndexes),
+      }));
     } else if (screen === 'play' && life) {
       const mobilePanel = quiet && app.querySelector<HTMLElement>('.dashboard-grid')?.dataset.mobilePanel;
       const panels = ['.workspace', '.timeline', '.indicators'];
@@ -198,16 +289,19 @@ function mount(session: LifeSession): void {
       const home = () => setScreen('home');
       const more = () => { limit += 50; render('older-events', true); };
       const openDiary = () => setScreen('diary');
-      app.replaceChildren(life.status.type === 'dead' ? summary(life, limit, { home, more, openDiary })
+      const recordedAchievements = session.currentLifeAchievements();
+      app.replaceChildren(life.status.type === 'dead' ? summary(life, limit, { home, more, openDiary }, recordedAchievements)
         : play(life, selected, limit, {
-          commit: (next) => void commit(next), preview, home, more, diary: openDiary, auto: autoplay, toggleAuto: toggleAutoplay,
+          commit: (next, decisionMade) => void commit(next, 'play', false, false, decisionMade), preview, home, more, diary: openDiary, auto: autoplay, toggleAuto: toggleAutoplay,
           delay: autoplayDelay, changeDelay: changeAutoplayDelay,
-        }));
+        }, recordedAchievements));
       if (mobilePanel) app.querySelector<HTMLButtonElement>(`#${mobilePanel}-tab`)?.click();
       for (const selector of expanded) app.querySelector(selector)?.setAttribute('open', '');
       for (const [index, top] of scroll.entries()) app.querySelector(panels[index]!)?.scrollTo(0, top);
     } else {
-      app.replaceChildren(startScreen(life, () => setScreen('play'), () => setScreen('birth', 'birth-name')));
+      app.replaceChildren(startScreen(life, () => setScreen('play'), () => setScreen('birth', 'birth-name'),
+        () => setScreen('achievements', 'achievement-collection-title'),
+        () => setScreen('archive', 'screen-title')));
     }
     if (focus) (document.getElementById(focus) ?? document.getElementById('screen-title'))?.focus({ preventScroll: quiet });
   }

@@ -33,6 +33,7 @@ import { actionEffects, childhoodEffects, crisisEffects, decisionContext, planEf
 import { innerVoice } from '../sim/inner-voice';
 import { goalDescriptions, goalIds, goalLabels, goalProgress, setGoal } from '../sim/goals';
 import { achievements } from '../sim/achievements';
+import type { LifeAchievementId } from '../sim/achievements';
 
 export function metric(label: string, value: number): HTMLElement {
   const meter = el('meter');
@@ -70,7 +71,7 @@ export function chronicle(life: LifeSnapshot, limit: number, more: () => void): 
   const items = el('ol', 'chronicle');
   for (const event of life.chronicle.slice(-limit).reverse()) {
     const content = event.type === 'world'
-      ? el('details', 'world-entry', el('summary', '', eventLabel(event)), worldDetails(event, life))
+      ? worldEntry(event, life)
       : event.type === 'turning-point' || event.type === 'turning-consequence'
         ? el('div', 'turning-entry', el('span', 'turning-entry-label', event.type === 'turning-point' ? tr('Трудный выбор') : tr('Последствие решения')),
           el('span', '', eventLabel(event)))
@@ -82,6 +83,17 @@ export function chronicle(life: LifeSnapshot, limit: number, more: () => void): 
     section.append(button(tr('Показать более ранние записи'), more, 'quiet', 'older-events'));
   }
   return section;
+}
+
+function worldEntry(event: WorldEvent, life: LifeSnapshot): HTMLDetailsElement {
+  const details = el('details', 'world-entry', el('summary', '', eventLabel(event)));
+  const populate = () => {
+    if (!details.open) return;
+    details.removeEventListener('toggle', populate);
+    details.append(worldDetails(event, life));
+  };
+  details.addEventListener('toggle', populate);
+  return details;
 }
 
 export function indicatorPanel(title: string, category: string, ...content: Node[]): HTMLElement {
@@ -110,7 +122,7 @@ export function characterPanel(life: LifeSnapshot): HTMLElement {
 }
 
 interface PlayHandlers {
-  commit: (life: LifeSnapshot) => void;
+  commit: (life: LifeSnapshot, decisionMade?: boolean) => void;
   preview: (option: ActionOption | null) => void;
   home: () => void;
   diary: () => void;
@@ -212,17 +224,20 @@ function actionPreview(life: LifeSnapshot, selected: ActionOption, handlers: Pla
   preview.append(el('p', 'helper', tr('Действие произойдёт сразу. Возраст изменится только после хода.')),
     el('div', 'turns',
       button(tr('К вариантам'), () => handlers.preview(null), 'quiet', 'cancel-action'),
-      button(tr('Подтвердить'), () => handlers.commit(resolveAction(life, selected.action)), 'primary', 'confirm-action')));
+      button(tr('Подтвердить'), () => handlers.commit(resolveAction(life, selected.action), life.status.type === 'decision'), 'primary', 'confirm-action')));
   preview.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') handlers.preview(null);
   });
   return preview;
 }
 
-function achievementsDialog(life: LifeSnapshot): HTMLDialogElement {
+function achievementsDialog(
+  life: LifeSnapshot,
+  recordedAchievements: readonly LifeAchievementId[],
+): HTMLDialogElement {
   const title = el('h2', '', tr('Достижения жизни'));
   title.id = 'achievements-title';
-  const items = achievements(life);
+  const items = achievements(life, recordedAchievements);
   const unlocked = items.filter((item) => item.unlocked).length;
   const dialog = el('dialog', 'achievements-dialog',
     title,
@@ -300,17 +315,17 @@ function controls(life: LifeSnapshot, selected: ActionOption | null, handlers: P
   }
 
   const first = availableChildhoodChoices(life).map((id) => choiceCard(id === 'read-with-caregiver' ? tr`Почитать вместе · ${tr(familySupport(life))}` : childhoodLabels[id], childhoodEffects[id],
-    () => handlers.commit(resolveChildhoodChoice(life, id)), id));
+    () => handlers.commit(resolveChildhoodChoice(life, id), true), id));
   const crisis = availableCrisisChoices(life).map(({ id, label }) => choiceCard(id === 'ask-for-help' ? tr`Попросить поддержки · ${tr(familySupport(life))}` : tr(label), crisisEffects[id],
-    () => handlers.commit(resolveCrisisChoice(life, id)), id));
+    () => handlers.commit(resolveCrisisChoice(life, id), true), id));
   const grief = status.type === 'decision' && status.decision === 'family-loss'
     ? griefChoices.map((id) => choiceCard(id === 'support' ? tr('Обратиться за поддержкой') : tr('Вспомнить хорошее'),
       id === 'support' ? tr('Разговор с близкими поможет справиться с потерей.') : tr('Герой вспомнит моменты, проведённые вместе.'),
-      () => handlers.commit(resolveGrief(life, id)), `grief-${id}`))
+      () => handlers.commit(resolveGrief(life, id), true), `grief-${id}`))
     : [];
   const challenges = scene ? ([0, 1] as const).map((index) => {
     const option = scene.responses[index];
-    return choiceCard(tr(option.label), tr(option.hint), () => handlers.commit(resolveTurningPoint(life, index)), `turning-${index}`);
+    return choiceCard(tr(option.label), tr(option.hint), () => handlers.commit(resolveTurningPoint(life, index), true), `turning-${index}`);
   }) : [];
   const decisions = [...first, ...crisis, ...grief, ...challenges];
   if (decisions.length) section.append(el('div', 'choice-grid', ...decisions));
@@ -370,7 +385,11 @@ function wellbeingPanel(life: LifeSnapshot, commit: PlayHandlers['commit']): HTM
 }
 
 export function play(
-  life: LifeSnapshot, selected: ActionOption | null, limit: number, handlers: PlayHandlers,
+  life: LifeSnapshot,
+  selected: ActionOption | null,
+  limit: number,
+  handlers: PlayHandlers,
+  recordedAchievements: readonly LifeAchievementId[] = [],
 ): HTMLElement {
   const voice = innerVoice(life);
   const goals = goalsDialog(life, handlers.commit);
@@ -378,14 +397,16 @@ export function play(
   const goalButton = button(lifeGoals.length
     ? tr`Цели · ${lifeGoals.length}/3`
     : tr('Выбрать цели'), () => goals.showModal(), 'quiet', 'open-goals');
-  const achievementsModal = achievementsDialog(life);
+  const achievementsModal = achievementsDialog(life, recordedAchievements);
   const achievementButton = button(tr('Достижения'), () => achievementsModal.showModal(), 'quiet', 'open-achievements');
+  const homeButton = button(tr('В главное меню'), handlers.home, 'quiet', 'menu');
+  homeButton.title = tr('Все ходы сохраняются автоматически.');
   const profile = el('section', 'profile', el('div', '',
     heading(life.birth.name),
     el('p', 'location', `${ageLabel(life.ageInMonths)} · ${countryLabel(life.countryOfResidence)}`),
     el('p', 'voice-line', tr`Желание: «${tr(voice.desire)}»`)),
   el('div', 'profile-actions', button(tr('Дневник'), handlers.diary, 'quiet', 'open-diary'),
-      goalButton, achievementButton, button(tr('Меню'), handlers.home, 'quiet', 'menu')));
+      goalButton, achievementButton, homeButton));
   const { family, startingHealth } = life.birth;
   const caregivers = {
     'two-parents': tr('Двое родителей'), 'one-parent': tr('Один родитель'), 'other-guardians': tr('Другие опекуны'),

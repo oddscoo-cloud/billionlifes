@@ -29,8 +29,11 @@ type EventChoice = {
   readonly contact?: readonly [ClosePersonId, number];
 };
 
-const rareEventIds = ['unexpected-reunion', 'old-letter', 'small-kindness-remembered'] as const;
+const rareEventIds: ReadonlySet<WorldEventId> = new Set([
+  'unexpected-reunion', 'old-letter', 'small-kindness-remembered',
+]);
 const rareEventChance = 0.0015;
+const rareEventHistory = new WeakMap<readonly LifeEvent[], boolean>();
 
 const everyday: readonly EventChoice[] = [
   { id: 'market', mood: 1 }, { id: 'power-outage', mood: -2 },
@@ -179,14 +182,20 @@ function candidates(life: LifeSnapshot): EventChoice[] {
 }
 
 function rareEvent(life: LifeSnapshot): EventChoice | undefined {
-  if (life.ageInMonths < 18 * 12
-    || life.chronicle.some((event) => event.type === 'world' && rareEventIds.includes(event.id as typeof rareEventIds[number]))) {
-    return undefined;
-  }
+  if (life.ageInMonths < 18 * 12) return undefined;
   const friend = life.relationships.find(({ id }) => id === 'friend');
   if (friend && life.ageInMonths % 3 === 0) return { id: 'unexpected-reunion', mood: 5, contact: ['friend', 8] };
   if (life.parents.length && life.ageInMonths % 2 === 0) return { id: 'old-letter', mood: 4, contact: ['caregiver', 6] };
   return { id: 'small-kindness-remembered', mood: 3, skills: { communication: 2 } };
+}
+
+function hasRareEvent(life: LifeSnapshot): boolean {
+  const cached = rareEventHistory.get(life.chronicle);
+  if (cached !== undefined) return cached;
+
+  const found = life.chronicle.some((event) => event.type === 'world' && rareEventIds.has(event.id));
+  rareEventHistory.set(life.chronicle, found);
+  return found;
 }
 
 function rainEvent(life: LifeSnapshot): EventChoice {
@@ -220,10 +229,13 @@ export function advanceWorld(life: LifeSnapshot): LifeSnapshot {
   const followup = connected(life, recent);
   const rhythm = (ageInMonths + life.seed % 4) % 4;
   if (!followup && rhythm === 3) return life;
+  const rareAttempt = !followup && value < rareEventChance;
+  let rareEventOccurred = rareEventHistory.get(life.chronicle);
+  if (rareAttempt && rareEventOccurred === undefined) rareEventOccurred = hasRareEvent(life);
   // Annual precipitation is a weighting proxy, not an observed probability of rainy days.
   const rainChance = precipitationFor(life.countryOfResidence) / 6500;
   const wet = ageInMonths >= 48 && value < rainChance ? rainEvent(life) : undefined;
-  const rare = !followup && value < rareEventChance ? rareEvent(life) : undefined;
+  const rare = rareAttempt && !rareEventOccurred ? rareEvent(life) : undefined;
   const draw = ageInMonths >= 48 && !wet ? (value - rainChance) / (1 - rainChance) : value;
   const blocked = new Set(recent.flatMap((event) => event.type === 'world' ? [event.id] : []));
   const eligible = candidates(life).filter(({ id }) => !blocked.has(id));
@@ -265,13 +277,18 @@ export function advanceWorld(life: LifeSnapshot): LifeSnapshot {
       appliedPerson = person;
     }
   }
+  const chronicle: LifeEvent[] = [...life.chronicle, {
+    type: 'world', id: event.id, ageInMonths, effects, ...(variant ? { variant } : {}), country: life.countryOfResidence, ...(sibling ? { sibling: sibling.index } : {}), ...(appliedPerson ? { person: appliedPerson } : {}),
+  }];
+  const rareEventAdded = rareEventIds.has(event.id);
+  if (rareEventOccurred !== undefined || rareEventAdded) {
+    rareEventHistory.set(chronicle, Boolean(rareEventOccurred) || rareEventAdded);
+  }
   return {
     ...life,
     development: { ...development, funds, skills },
     wellbeing: { ...wellbeing, mood },
     relationships: contacts,
-    chronicle: [...life.chronicle, {
-      type: 'world', id: event.id, ageInMonths, effects, ...(variant ? { variant } : {}), country: life.countryOfResidence, ...(sibling ? { sibling: sibling.index } : {}), ...(appliedPerson ? { person: appliedPerson } : {}),
-    }],
+    chronicle,
   };
 }
